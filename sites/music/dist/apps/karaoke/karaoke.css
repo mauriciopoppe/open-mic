@@ -1,0 +1,1028 @@
+/* Scoped styles for Karaoke (#karaokePage) */
+#karaokePage {
+  .app-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+
+  .card {
+    border: 0;
+    border-radius: 24px;
+    background: var(--panel);
+    box-shadow: 0 22px 70px rgba(0, 0, 0, 0.18);
+    backdrop-filter: blur(18px);
+  }
+
+  .player {
+    padding: 24px;
+    overflow: hidden;
+    container-type: inline-size;
+    container-name: player;
+  }
+
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  .card-title {
+    margin: 0;
+    font-size: 17px;
+    letter-spacing: -0.02em;
+  }
+
+  .card-subtitle {
+    color: var(--muted);
+    font-size: 12px;
+    margin: 6px 0 0;
+  }
+
+  .logic-lcd {
+    flex: 1 1 290px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 44px;
+    padding: 8px 14px;
+    border-radius: 11px;
+    background: #080a10;
+    border: 0;
+    box-shadow: inset 0 2px 7px rgba(0, 0, 0, 0.65);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .lcd-cell {
+    display: grid;
+    gap: 2px;
+    min-width: 30px;
+    text-align: center;
+  }
+
+  .lcd-label {
+    color: #757889;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .lcd-value {
+    color: #9be7ff;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    line-height: 1.1;
+    text-shadow: 0 0 10px rgba(155, 231, 255, 0.28);
+  }
+
+  .lcd-divider {
+    width: 1px;
+    height: 24px;
+    background: rgba(255, 255, 255, 0.1);
+  }
+
+  .footer {
+    color: #71717f;
+    text-align: center;
+    font-size: 11px;
+    margin-top: 30px;
+  }
+
+  /* Song Lab */
+
+  &.song-lab {
+    --song-panel: #1a1a28;
+    --song-panel-2: #242435;
+  }
+
+  .song-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    color: var(--muted);
+    background: rgba(255, 255, 255, 0.03);
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  .song-status strong {
+    color: var(--mint);
+    font-weight: 700;
+  }
+
+  .song-shell {
+    display: grid;
+    gap: 14px;
+  }
+
+  .logic-controlbar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 10px 14px;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    background: linear-gradient(180deg, #232533, #181a25);
+    box-shadow:
+      0 12px 28px rgba(0, 0, 0, 0.32),
+      inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+
+  .logic-controlbar-center {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .logic-transport-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 11px;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    background: #12141e;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.55);
+  }
+
+  .logic-transport-btn {
+    min-inline-size: 38px;
+    min-block-size: 34px;
+    padding: 6px 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.04);
+    color: #e5e3dc;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+  }
+
+  .logic-transport-btn:hover {
+    background: rgba(255, 255, 255, 0.11);
+    color: #ffffff;
+  }
+
+  .logic-transport-btn:focus-visible,
+  .song-select:focus-visible,
+  .song-ruler-section:focus-visible,
+  .coach-toggle:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+  }
+
+  .logic-transport-btn svg {
+    width: 15px;
+    height: 15px;
+    fill: currentColor;
+  }
+
+  .logic-play-btn.playing {
+    color: #102318;
+    background: #5ce08e;
+    border-color: #82f0ab;
+    box-shadow: 0 0 14px rgba(92, 224, 142, 0.35);
+  }
+
+  .logic-cycle-btn.active {
+    color: #201604;
+    background: #dfa928;
+    border-color: #f6c957;
+    box-shadow: 0 0 14px rgba(223, 169, 40, 0.35);
+  }
+
+  .logic-song-lcd {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    max-inline-size: 100%;
+    gap: 11px;
+    min-block-size: 42px;
+    padding: 6px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: #080a10;
+    box-shadow: inset 0 2px 7px rgba(0, 0, 0, 0.72);
+    font-variant-numeric: tabular-nums;
+    contain: layout style;
+  }
+
+  .logic-song-lcd .lcd-cell,
+  .logic-song-lcd .lcd-status-cell {
+    min-inline-size: 0;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .logic-song-lcd .lcd-divider {
+    flex-shrink: 0;
+  }
+
+  .logic-song-lcd .lcd-label,
+  .logic-song-lcd .lcd-value {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .lcd-pos-cell {
+    inline-size: 5.875rem;
+    text-align: left;
+  }
+
+  .lcd-length-cell {
+    inline-size: 2.875rem;
+  }
+
+  .lcd-pitch-cell {
+    inline-size: 2.375rem;
+  }
+
+  .lcd-register-cell {
+    inline-size: 3.625rem;
+  }
+
+  .lcd-value.lcd-sub {
+    font-size: 14px;
+    color: rgba(155, 231, 255, 0.68);
+    text-shadow: none;
+  }
+
+  .lcd-value.lcd-note {
+    font-size: 15px;
+    color: var(--gold);
+    text-shadow: 0 0 10px rgba(242, 198, 110, 0.28);
+  }
+
+  .lcd-value.lcd-register {
+    font-size: 12.5px;
+    color: var(--gold);
+    letter-spacing: 0.02em;
+  }
+
+  .lcd-status-cell {
+    display: grid;
+    gap: 2px;
+    inline-size: 13.5rem;
+    text-align: left;
+  }
+
+  .lcd-status-value {
+    color: #d6deeb;
+    font-size: 11px;
+    font-weight: 650;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .song-select {
+    min-block-size: 36px;
+    padding: 6px 32px 6px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 10px;
+    color: var(--ink);
+    background: #141622;
+    font-size: 14px;
+    font-weight: 750;
+    letter-spacing: -0.01em;
+  }
+
+  .song-workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+  }
+
+  .pitch-card {
+    padding: 14px;
+    border-radius: 18px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: #171924;
+    overflow: hidden;
+    isolation: isolate;
+    transform: translateZ(0);
+  }
+
+  .tracks-menubar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 14px;
+    flex-wrap: wrap;
+    padding: 9px 12px;
+    margin-bottom: 10px;
+    border-radius: 11px;
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    background: #1f2230;
+  }
+
+  .tracks-menubar-left {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .pitch-legend {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px 14px;
+    font-size: 11px;
+  }
+
+  .pitch-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+
+  .pitch-legend-item b {
+    font-weight: 750;
+  }
+
+  .pitch-legend-pitch b {
+    color: var(--gold);
+  }
+
+  .pitch-legend-register b {
+    color: #6fe3ff;
+  }
+
+  .pitch-legend-vibrato b {
+    color: #ff70d2;
+  }
+
+  .pitch-legend-strength b {
+    color: var(--coral);
+  }
+
+  .pitch-legend-brightness b {
+    color: #7ce8b6;
+  }
+
+  .pitch-legend-breath b {
+    color: #ffe178;
+  }
+
+  .pitch-legend-ribbon {
+    width: 27px;
+    height: 7px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--gold) 0%, var(--gold) 48%, #6fe3ff 52%, #6fe3ff 100%);
+    box-shadow: 0 0 8px rgba(242, 198, 110, 0.25);
+  }
+
+  .pitch-legend-wave {
+    width: 29px;
+    height: 10px;
+    overflow: visible;
+  }
+
+  .pitch-legend-width {
+    width: 29px;
+    height: 9px;
+    background: var(--coral);
+    clip-path: polygon(0 42%, 100% 0, 100% 100%, 0 58%);
+  }
+
+  .pitch-legend-bright-swatch {
+    width: 22px;
+    height: 7px;
+    border-radius: 999px;
+    background: #7ce8b6;
+    box-shadow: 0 0 8px rgba(124, 232, 182, 0.25);
+  }
+
+  .pitch-legend-breath-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 15px;
+    border-radius: 4px;
+    border: 1px solid rgba(255, 225, 120, 0.45);
+    background: rgba(255, 225, 120, 0.14);
+    color: #ffe178;
+    font: 800 10px ui-monospace, SFMono-Regular, Menlo, monospace;
+    line-height: 1;
+  }
+
+  .tracks-area-frame {
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 13px;
+    overflow: hidden;
+    background: #10111a;
+    isolation: isolate;
+  }
+
+  .song-ruler {
+    position: relative;
+    height: 54px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    overflow: hidden;
+    background: #12141e;
+    user-select: none;
+    touch-action: none;
+    cursor: ew-resize;
+    contain: layout style paint;
+  }
+
+  .song-cycle-lane {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 26px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    background: #181a26;
+  }
+
+  .song-ruler-sections {
+    position: absolute;
+    inset: 0;
+  }
+
+  .song-ruler-section {
+    position: absolute;
+    top: 2px;
+    bottom: 2px;
+    min-width: 2px;
+    padding: 0 6px;
+    overflow: hidden;
+    border: 0;
+    border-right: 1px solid rgba(255, 255, 255, 0.09);
+    background: rgba(255, 255, 255, 0.025);
+    color: rgba(245, 242, 232, 0.56);
+    font-size: 9px;
+    font-weight: 750;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .song-ruler-section:hover {
+    color: var(--ink);
+    background: rgba(244, 196, 83, 0.12);
+  }
+
+  .song-cycle-selection {
+    position: absolute;
+    top: 2px;
+    height: 22px;
+    min-width: 3px;
+    border: 1px solid #ffe178;
+    border-radius: 4px;
+    background: linear-gradient(180deg, #e7b532, #c9961a);
+    box-shadow: 0 0 12px rgba(231, 181, 50, 0.28);
+    pointer-events: none;
+  }
+
+  .song-cycle-selection[hidden] {
+    display: none;
+  }
+
+  .song-cycle-selection.inactive {
+    opacity: 0.28;
+  }
+
+  .song-cycle-selection::before,
+  .song-cycle-selection::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    bottom: 2px;
+    width: 3px;
+    border-radius: 2px;
+    background: rgba(33, 21, 26, 0.65);
+  }
+
+  .song-cycle-selection::before {
+    left: 2px;
+  }
+
+  .song-cycle-selection::after {
+    right: 2px;
+  }
+
+  .song-ruler-scale {
+    position: absolute;
+    inset: 26px 0 0;
+    cursor: ew-resize;
+  }
+
+  .song-ruler-tick {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: rgba(255, 255, 255, 0.14);
+    pointer-events: none;
+  }
+
+  .song-ruler-tick.minor {
+    top: auto;
+    height: 7px;
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  .song-ruler-tick span {
+    position: absolute;
+    top: 5px;
+    left: 5px;
+    color: rgba(245, 242, 232, 0.58);
+    font: 600 9px ui-monospace, SFMono-Regular, Menlo, monospace;
+    white-space: nowrap;
+  }
+
+  .song-ruler-playhead {
+    position: absolute;
+    z-index: 4;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 1.5px;
+    background: #ffffff;
+    box-shadow: 0 0 8px rgba(255, 255, 255, 0.7);
+    pointer-events: none;
+    transform: translate3d(0, 0, 0);
+  }
+
+  .song-ruler-playhead::before {
+    content: "";
+    position: absolute;
+    top: 24px;
+    left: -5px;
+    width: 11px;
+    height: 10px;
+    background: #e8e9ef;
+    clip-path: polygon(0 0, 100% 0, 100% 55%, 50% 100%, 0 55%);
+  }
+
+  .pitch-stage {
+    position: relative;
+    height: 420px;
+    overflow: hidden;
+    background: linear-gradient(180deg, rgba(135, 181, 255, 0.09), rgba(143, 224, 193, 0.02)), #131520;
+    contain: layout style paint;
+  }
+
+  #pitchCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .pitch-playhead {
+    position: absolute;
+    left: 30%;
+    top: 0;
+    bottom: 0;
+    width: 1.5px;
+    background: #ffffff;
+    box-shadow: 0 0 13px rgba(255, 255, 255, 0.65);
+    pointer-events: none;
+  }
+
+  .pitch-orb {
+    position: absolute;
+    left: calc(30% - 9px);
+    top: 0;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    transform: translate3d(0, 201px, 0);
+    background: var(--coral);
+    box-shadow:
+      0 0 0 6px rgba(244, 139, 114, 0.18),
+      0 0 18px rgba(244, 139, 114, 0.65);
+    pointer-events: none;
+  }
+
+  .lyrics-panel {
+    position: relative;
+    background: transparent;
+  }
+
+  .lyrics-panel[hidden] {
+    display: none;
+  }
+
+  .lyrics-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 18px 2px;
+    background: transparent;
+  }
+
+  .lyrics-header-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .lyrics-format-badge {
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: rgba(242, 198, 110, 0.13);
+    color: var(--gold);
+    font: 700 9px ui-monospace, SFMono-Regular, Menlo, monospace;
+    letter-spacing: 0.06em;
+  }
+
+  .lyrics-sync-btn {
+    padding: 4px 10px;
+    border: 1px solid rgba(242, 198, 110, 0.38);
+    border-radius: 999px;
+    background: rgba(242, 198, 110, 0.14);
+    color: var(--gold);
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.15s ease;
+  }
+
+  .lyrics-sync-btn:hover {
+    background: rgba(242, 198, 110, 0.24);
+  }
+
+  .lyrics-sync-btn[hidden] {
+    display: none;
+  }
+
+  .lyrics-scroller-frame {
+    position: relative;
+    contain: layout paint;
+  }
+
+  .lyrics-scroller-frame::before,
+  .lyrics-scroller-frame::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 8px;
+    height: 18px;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  .lyrics-scroller-frame::before {
+    top: 0;
+    background: linear-gradient(180deg, #10111a 0%, rgba(16, 17, 26, 0) 100%);
+  }
+
+  .lyrics-scroller-frame::after {
+    bottom: 0;
+    background: linear-gradient(0deg, #10111a 0%, rgba(16, 17, 26, 0) 100%);
+  }
+
+  .lyrics-scroller {
+    --scrollbar-thumb: rgba(245, 242, 232, 0.24);
+    --scrollbar-track: rgba(255, 255, 255, 0.03);
+    position: relative;
+    max-height: 180px;
+    overflow-y: auto;
+    padding: 14px 18px 16px;
+    scroll-behavior: smooth;
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  }
+
+  @supports not (scrollbar-color: auto) {
+    .lyrics-scroller::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    .lyrics-scroller::-webkit-scrollbar-thumb {
+      background: var(--scrollbar-thumb);
+      border-radius: 999px;
+    }
+
+    .lyrics-scroller::-webkit-scrollbar-track {
+      background: var(--scrollbar-track);
+    }
+  }
+
+  .lyrics-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 4px;
+  }
+
+  .lyrics-line-btn {
+    width: 100%;
+    min-block-size: 32px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 5px 0;
+    border: 0;
+    background: transparent;
+    color: rgba(245, 242, 232, 0.36);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.35;
+    text-align: left;
+    cursor: pointer;
+    transition: color 0.18s ease;
+  }
+
+  .lyrics-line-btn:hover {
+    color: rgba(245, 242, 232, 0.78);
+  }
+
+  .lyrics-line-btn:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+  }
+
+  .lyrics-line-btn.past {
+    color: rgba(245, 242, 232, 0.46);
+  }
+
+  .lyrics-line-btn.active {
+    color: var(--gold);
+  }
+
+  .lyrics-line-main {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    gap: 2px;
+  }
+
+  .lyrics-line-text {
+    min-width: 0;
+  }
+
+  .lyrics-line-cue {
+    display: block;
+    min-width: 0;
+    color: rgba(155, 231, 255, 0.42);
+    font-size: 11.5px;
+    font-weight: 500;
+    line-height: 1.35;
+    transition: color 0.18s ease;
+  }
+
+  .lyrics-line-cue strong {
+    font-weight: 750;
+    color: rgba(244, 139, 114, 0.58);
+  }
+
+  .lyrics-line-btn.past .lyrics-line-cue {
+    color: rgba(155, 231, 255, 0.48);
+  }
+
+  .lyrics-line-btn.active .lyrics-line-cue {
+    color: rgba(245, 242, 232, 0.86);
+  }
+
+  .lyrics-line-btn.active .lyrics-line-cue strong {
+    color: var(--coral);
+  }
+
+  .lyrics-line-time {
+    flex-shrink: 0;
+    padding-top: 2px;
+    color: rgba(245, 242, 232, 0.32);
+    font: 600 10.5px ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .lyrics-line-btn.active .lyrics-line-time {
+    color: var(--gold);
+  }
+
+  .coach-note-banner {
+    margin-top: 10px;
+    padding: 9px 13px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    background: rgba(255, 255, 255, 0.02);
+    color: var(--muted);
+    font-size: 11.5px;
+    line-height: 1.5;
+  }
+
+  .coach-note-banner[hidden] {
+    display: none;
+  }
+
+  .coach-note-banner strong {
+    display: inline-block;
+    margin-right: 8px;
+    color: rgba(245, 242, 232, 0.62);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .youtube-host {
+    position: fixed;
+    left: -10000px;
+    top: 0;
+    width: 200px;
+    height: 200px;
+    overflow: hidden;
+    opacity: 0.01;
+    pointer-events: none;
+  }
+
+  @container player (max-width: 600px) {
+    .transport-card {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 12px;
+      padding: 12px;
+    }
+
+    .controlbar-actions {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .tempo-stepper {
+      width: 100%;
+      justify-content: space-between;
+    }
+
+    .tempo-readout {
+      flex: 1;
+    }
+
+    .metronome-btn {
+      width: 100%;
+    }
+
+    .logic-lcd {
+      width: 100%;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+  }
+
+  @media (max-width: 900px) {
+    .hero,
+    .app-grid,
+    .song-workspace,
+    .pre-routine-body {
+      grid-template-columns: 1fr;
+    }
+
+    .hero {
+      gap: 22px;
+    }
+
+    .hero-note {
+      max-width: 550px;
+    }
+
+    .session-stages {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .side,
+    .coach-notebook {
+      position: static;
+      max-height: none;
+      overflow: visible;
+    }
+
+    .song-hero {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+  }
+
+  @media (max-width: 760px) {
+    .logic-controlbar-center {
+      inline-size: 100%;
+      justify-content: space-between;
+    }
+
+    .logic-song-lcd {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(0, 0.9fr) minmax(0, 0.8fr) minmax(0, 1.15fr);
+      inline-size: 100%;
+      gap: 8px 10px;
+    }
+
+    .logic-song-lcd .lcd-divider {
+      display: none;
+    }
+
+    .logic-song-lcd .lcd-cell {
+      inline-size: auto;
+    }
+
+    .logic-song-lcd .lcd-status-cell {
+      grid-column: 1 / -1;
+      inline-size: auto;
+      padding-block-start: 6px;
+      border-block-start: 1px solid rgba(255, 255, 255, 0.08);
+    }
+  }
+
+  @media (max-width: 700px) {
+
+    .pitch-stage {
+      height: 310px;
+    }
+
+    .logic-controlbar {
+      align-items: stretch;
+      flex-direction: column;
+    }
+
+    .logic-controlbar-left {
+      width: 100%;
+      justify-content: space-between;
+    }
+
+    .song-select {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+
+  @media (max-width: 560px) {
+
+    .player,
+    .side .card {
+      padding: 17px;
+    }
+
+    .now-playing {
+      grid-template-columns: 1fr auto;
+      padding: 16px;
+    }
+
+    .now-name {
+      font-size: 24px;
+    }
+
+    .play-button {
+      width: 58px;
+      height: 58px;
+    }
+
+    .pitch-card {
+      padding: 12px;
+    }
+
+    .pitch-stage {
+      height: 280px;
+    }
+
+    .logic-song-lcd .lcd-value {
+      font-size: 0.9375rem;
+    }
+
+    .tracks-menubar {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+  }
+}

@@ -1,12 +1,17 @@
 import {
   html,
-  render,
   useCallback,
   useEffect,
   useMemo,
   useRef,
   useState,
 } from 'htm/preact';
+import {
+  readStorage,
+  readStorageJson,
+  writeStorage,
+  writeStorageJson,
+} from '../../js/shared/storage.js';
 import { click, pluck, preloadGuitarSamples } from './audio.js';
 import {
   allLessons,
@@ -19,7 +24,7 @@ import {
   phases,
   stringNames,
   tuning,
-} from './curriculum-data.js';
+} from './data.js';
 
 export const COMPLETION_STORAGE_KEY = 'guitar-room-complete';
 export const HIDE_CIRCLES_STORAGE_KEY = 'guitar-room-hide-circles';
@@ -68,29 +73,18 @@ const INITIAL_QUIZ_STATE = {
 };
 
 /**
- * Loads per-lesson completion status from localStorage.
- * Migrates legacy array format (e.g. ["1.1", "1.2"]) into a normalized
+ * Loads per-lesson completion status from localStorage as a normalized
  * { [lessonId]: boolean } map covering all 17 lessons in the curriculum.
  */
 function loadCompletionMap() {
   const base = Object.fromEntries(allLessons.map((lesson) => [lesson.id, false]));
-  try {
-    const raw = localStorage.getItem(COMPLETION_STORAGE_KEY);
-    if (!raw) return base;
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed)) {
-      for (const id of parsed) {
-        if (Object.hasOwn(base, id)) base[id] = true;
-      }
-    } else if (parsed && typeof parsed === 'object') {
-      for (const lesson of allLessons) {
-        if (Object.hasOwn(parsed, lesson.id)) {
-          base[lesson.id] = Boolean(parsed[lesson.id]);
-        }
+  const parsed = readStorageJson(COMPLETION_STORAGE_KEY, null);
+  if (parsed && typeof parsed === 'object') {
+    for (const lesson of allLessons) {
+      if (Object.hasOwn(parsed, lesson.id)) {
+        base[lesson.id] = Boolean(parsed[lesson.id]);
       }
     }
-  } catch {
-    // Ignore storage read/parse errors in restricted browsing contexts.
   }
   return base;
 }
@@ -99,34 +93,16 @@ function saveCompletionMap(map) {
   const normalized = Object.fromEntries(
     allLessons.map((lesson) => [lesson.id, Boolean(map[lesson.id])])
   );
-  try {
-    localStorage.setItem(COMPLETION_STORAGE_KEY, JSON.stringify(normalized));
-  } catch {
-    // Ignore storage quota/security errors.
-  }
+  writeStorageJson(COMPLETION_STORAGE_KEY, normalized);
   return normalized;
 }
 
 function loadCirclesHidden() {
-  try {
-    return localStorage.getItem(HIDE_CIRCLES_STORAGE_KEY) === 'true';
-  } catch {
-    return false;
-  }
+  return readStorage(HIDE_CIRCLES_STORAGE_KEY) === 'true';
 }
 
 function saveCirclesHidden(hidden) {
-  try {
-    localStorage.setItem(HIDE_CIRCLES_STORAGE_KEY, String(Boolean(hidden)));
-  } catch {
-    // Ignore storage quota/security errors.
-  }
-}
-
-function lessonFromHash() {
-  if (typeof location === 'undefined') return null;
-  const match = location.hash.match(/^#lesson-(\d+\.\d+)$/);
-  return match ? allLessons.find((item) => item.id === match[1]) || null : null;
+  writeStorage(HIDE_CIRCLES_STORAGE_KEY, Boolean(hidden));
 }
 
 function fretFromKeyboardEvent(event) {
@@ -344,37 +320,12 @@ function buildFretboardModel({ lesson, exIndex, keyPc, boxValue, labelIndex }) {
   return { openNotes, theoryNotes, playableNotes };
 }
 
-function Topbar() {
+function PageHeader() {
   return html`
-    <header class="topbar">
-      <div class="brand">
-        <div class="mark">G</div>
-        <div>
-          <strong>Practice Room</strong>
-          <small>Fretboard · pocket · song transfer</small>
-        </div>
-      </div>
-      <div class="status"><i></i>local practice studio</div>
+    <header class="page-header">
+      <h1>Guitar</h1>
+      <p>Interactive fretboard, drills, and curriculum.</p>
     </header>
-  `;
-}
-
-function Hero() {
-  return html`
-    <section class="hero">
-      <div>
-        <div class="eyebrow">Five phases · fourteen practical lessons</div>
-        <h1>See the neck.<br />Play the song.</h1>
-        <p>
-          Theory becomes useful when your hands, time, and ears learn it together. Pick a lesson,
-          load a drill, and make the fretboard answer back.
-        </p>
-      </div>
-      <div class="hero-note">
-        New to guitar theory? Begin with Lesson 1.1 and Exercise A. The page will introduce one
-        idea at a time.
-      </div>
-    </section>
   `;
 }
 
@@ -750,8 +701,11 @@ function LessonDoc({ lesson, exIndex, isComplete, onToggleComplete }) {
   `;
 }
 
-function App() {
-  const initialLesson = useMemo(() => lessonFromHash() || allLessons[0], []);
+export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleChange }) {
+  const initialLesson = useMemo(
+    () => allLessons.find((item) => item.id === routeLessonId) || allLessons[0],
+    []
+  );
 
   const [lessonId, setLessonId] = useState(initialLesson.id);
   const [exIndex, setExIndex] = useState(0);
@@ -797,12 +751,9 @@ function App() {
   const quizBagRef = useRef({ bag: null, scope: null, lastSignature: '' });
   const transportRunRef = useRef({ beat: 0, step: 0, loops: 0 });
 
-  const playNote = useCallback(
-    (midi) => {
-      pluck(midi, 2.2, setSampleStatus);
-    },
-    []
-  );
+  const playNote = useCallback((midi) => {
+    pluck(midi, 2.2, setSampleStatus);
+  }, []);
 
   const clearQuizTimers = useCallback(() => {
     clearTimeout(quizAudioTimerRef.current);
@@ -851,11 +802,11 @@ function App() {
         prev.includes(nextLesson.phaseIndex) ? prev : [...prev, nextLesson.phaseIndex]
       );
 
-      if (updateHash && location.hash !== `#lesson-${nextLesson.id}`) {
-        history.pushState(null, '', `#lesson-${nextLesson.id}`);
+      if (updateHash) {
+        onNavigate?.(nextLesson.id);
       }
     },
-    [resetPractice, resetTransport, stopPlayback]
+    [onNavigate, resetPractice, resetTransport, stopPlayback]
   );
 
   const selectExercise = useCallback(
@@ -1018,33 +969,46 @@ function App() {
     }
   }, [exIndex, lesson, lessonIndex, selectExercise, selectLesson, setLessonComplete]);
 
-  // Initial URL hash normalization and acoustic sample preloading.
+  const guitarPreloadedRef = useRef(false);
+
+  // Lazy-preload acoustic guitar samples on first Guitar tab activation.
   useEffect(() => {
-    if (!lessonFromHash()) {
-      history.replaceState(null, '', `#lesson-${initialLesson.id}`);
+    if (active && !guitarPreloadedRef.current) {
+      guitarPreloadedRef.current = true;
+      preloadGuitarSamples(setSampleStatus);
     }
-    preloadGuitarSamples(setSampleStatus);
+  }, [active]);
+
+  // Keep document title in sync with the active lesson.
+  useEffect(() => {
+    onTitleChange?.(`Lesson ${lesson.id} · Guitar`);
+  }, [lesson.id, onTitleChange]);
+
+  // Clean up timers on unmount.
+  useEffect(() => {
     return () => {
       clearTimeout(pressedTimerRef.current);
       clearQuizTimers();
     };
-  }, [clearQuizTimers, initialLesson.id]);
+  }, [clearQuizTimers]);
 
-  // Browser hash navigation (back/forward or manual hash edits).
+  // Sync lesson selection from top-level hash router.
   useEffect(() => {
-    const syncFromHash = () => {
-      const target = lessonFromHash();
-      if (target && target.id !== lessonId) {
+    if (routeLessonId && routeLessonId !== lessonId) {
+      const target = allLessons.find((item) => item.id === routeLessonId);
+      if (target) {
         selectLesson(target.id, false);
       }
-    };
-    window.addEventListener('hashchange', syncFromHash);
-    window.addEventListener('popstate', syncFromHash);
-    return () => {
-      window.removeEventListener('hashchange', syncFromHash);
-      window.removeEventListener('popstate', syncFromHash);
-    };
-  }, [lessonId, selectLesson]);
+    }
+  }, [lessonId, routeLessonId, selectLesson]);
+
+  // Pause metronome/exercise playback and timers when navigating away from Guitar.
+  useEffect(() => {
+    if (!active) {
+      stopPlayback();
+      clearQuizTimers();
+    }
+  }, [active, clearQuizTimers, stopPlayback]);
 
   // Cross-tab localStorage completion synchronization.
   useEffect(() => {
@@ -1060,6 +1024,7 @@ function App() {
   // Invoker command events (--toggle-all on #curriculum, --toggle on #practiceContent)
   // and find-in-page beforematch sync on #practiceContent.
   useEffect(() => {
+    if (!active) return undefined;
     const onCommand = (event) => {
       if (event.command === '--toggle-all' && event.target.id === 'curriculum') {
         toggleAllPhases();
@@ -1077,7 +1042,7 @@ function App() {
       document.removeEventListener('command', onCommand, { capture: true });
       contentNode?.removeEventListener('beforematch', onBeforeMatch);
     };
-  }, [practiceExpanded, setExpandedState, toggleAllPhases]);
+  }, [active, practiceExpanded, setExpandedState, toggleAllPhases]);
 
   // Metronome and fretboard exercise playback loop.
   useEffect(() => {
@@ -1119,6 +1084,7 @@ function App() {
 
   // Global keyboard shortcuts (H for circles; 0–9, Shift+0–5, R, Space during active practice).
   useEffect(() => {
+    if (!active) return undefined;
     const onKeyDown = (event) => {
       if (
         ['INPUT', 'SELECT', 'TEXTAREA'].includes(event.target.tagName) ||
@@ -1158,7 +1124,7 @@ function App() {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handlePlayFret, quiz, replayCurrentNote, revealOrAdvance, toggleCircles]);
+  }, [active, handlePlayFret, quiz, replayCurrentNote, revealOrAdvance, toggleCircles]);
 
   const lastStep = exIndex === lesson.exercises.length - 1;
   const lastLesson = lessonIndex === allLessons.length - 1;
@@ -1176,10 +1142,15 @@ function App() {
       : null;
 
   return html`
-    <${Topbar} />
-    <${Hero} />
+    <section
+      class="route-page guitar-room"
+      id="guitarPage"
+      data-route-page="guitar"
+      hidden=${!active}
+    >
+      <${PageHeader} />
 
-    <div class="app">
+      <div class="app">
       <section class="card player">
         <div class="lesson-head">
           <div>
@@ -1382,6 +1353,13 @@ function App() {
       </section>
 
       <aside class="side">
+        <${LessonDoc}
+          lesson=${lesson}
+          exIndex=${exIndex}
+          isComplete=${Boolean(completionMap[lesson.id])}
+          onToggleComplete=${(done) => setLessonComplete(lesson.id, done)}
+        />
+
         <${Curriculum}
           activeLessonId=${lesson.id}
           completionMap=${completionMap}
@@ -1391,16 +1369,8 @@ function App() {
           onPhaseToggle=${handlePhaseToggle}
           onToggleAllFallback=${toggleAllPhases}
         />
-
-        <${LessonDoc}
-          lesson=${lesson}
-          exIndex=${exIndex}
-          isComplete=${Boolean(completionMap[lesson.id])}
-          onToggleComplete=${(done) => setLessonComplete(lesson.id, done)}
-        />
       </aside>
     </div>
+    </section>
   `;
 }
-
-render(html`<${App} />`, document.getElementById('app'));

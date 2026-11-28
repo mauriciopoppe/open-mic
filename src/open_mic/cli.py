@@ -73,9 +73,9 @@ Song Lab ingestion workflow:
      Runs: separate -> MDX23C vocal -> compare-separators -> merge -> transcribe-vocal -> coach-analyze -> LRCLIB lyrics.lrc -> manifest/catalog init.
      If any stage needs debugging or re-running with custom flags, invoke the subcommands above directly.
   2. LLM curation steps:
-     - Populate labeled sections in sites/voice/dist/assets/<slug>/manifest.json from lyrics.lrc + transcript.json.
-     - Author 8-12 coaching cards in sites/voice/dist/assets/<slug>/cues.json from workspace/karaoke/<slug>/coach-analysis.json.
-     - Verify with: open-mic karaoke validate-site --site-dir sites/voice/dist""")
+     - Populate labeled sections in sites/music/dist/assets/<slug>/manifest.json from lyrics.lrc + transcript.json.
+     - Author 8-12 coaching cards in sites/music/dist/assets/<slug>/cues.json from workspace/karaoke/<slug>/coach-analysis.json.
+     - Verify with: open-mic karaoke validate-site --site-dir sites/music/dist""")
     print(f"\nRun 'open-mic {group} <command> --help' for arguments and defaults.")
 
 

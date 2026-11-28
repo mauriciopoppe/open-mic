@@ -1,5 +1,7 @@
 import { html, useCallback, useEffect, useMemo, useRef, useState } from 'htm/preact';
-import { NOTE_NAMES } from './practice-data.js';
+import { setDomText } from '../../js/shared/dom.js';
+import { NOTE_NAMES } from '../../js/shared/music-theory.js';
+import { readStorage, writeStorage } from '../../js/shared/storage.js';
 
 const PITCH_VIEW_SECONDS = 12;
 const PITCH_TILE_SECONDS = 10;
@@ -18,34 +20,7 @@ function releaseSceneTiles(tileMap) {
   tileMap.clear();
 }
 
-const DEFAULT_HERO_DESCRIPTION =
-  'Follow the original pitch contour while keeping your coach’s pronunciation and placement cues close at hand.';
-
-function readStorage(key) {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-function writeStorage(key, value) {
-  try {
-    localStorage.setItem(key, value);
-  } catch (error) {
-    console.warn(`Failed to save ${key} to localStorage`, error);
-  }
-}
-
-function setDomText(el, text) {
-  if (!el) return;
-  const first = el.firstChild;
-  if (first && first.nodeType === 3 && !first.nextSibling) {
-    if (first.data !== text) first.data = text;
-  } else {
-    el.textContent = text;
-  }
-}
+const DEFAULT_HERO_DESCRIPTION = 'Pitch contour, synced lyrics, and vocal cues.';
 
 function yieldToMain() {
   if (
@@ -383,7 +358,7 @@ function SongRulerScale({ duration }) {
   `;
 }
 
-export function SongLab({ active, songId, onLoadedSongTitle }) {
+export function KaraokeApp({ active, param: songId, onNavigate, onTitleChange }) {
   const [catalogSongs, setCatalogSongs] = useState([
     { id: 'japanese-denim', title: 'Japanese Denim', artist: 'Daniel Caesar' },
   ]);
@@ -413,8 +388,10 @@ export function SongLab({ active, songId, onLoadedSongTitle }) {
   const referenceAudioRef = useRef(null);
   const lyricsControllerRef = useRef(null);
 
-  const titleCbRef = useRef(onLoadedSongTitle);
-  titleCbRef.current = onLoadedSongTitle;
+  const titleCbRef = useRef((title) =>
+    onTitleChange?.(title ? `${title} · Karaoke` : 'Karaoke')
+  );
+  titleCbRef.current = (title) => onTitleChange?.(title ? `${title} · Karaoke` : 'Karaoke');
 
   const rtRef = useRef({
     active: false,
@@ -1915,9 +1892,12 @@ export function SongLab({ active, songId, onLoadedSongTitle }) {
     renderCycleSelectionDom(rt.cycleRange, rt.cycleActive);
   }, [renderCycleSelectionDom]);
 
-  const handleSongSelectChange = useCallback((event) => {
-    location.hash = `#karaoke/${event.currentTarget.value}`;
-  }, []);
+  const handleSongSelectChange = useCallback(
+    (event) => {
+      onNavigate?.(event.currentTarget.value);
+    },
+    [onNavigate]
+  );
 
   const handleRewind = useCallback(() => {
     const rt = rtRef.current;
@@ -1951,13 +1931,10 @@ export function SongLab({ active, songId, onLoadedSongTitle }) {
 
   return html`
     <section class="route-page song-lab" id="karaokePage" data-route-page="karaoke" hidden=${!active}>
-      <div class="song-hero">
-        <div class="song-hero-copy">
-          <div class="eyebrow">Song lab · pitch & diction</div>
-          <h1>Trace the shape. Then make it yours.</h1>
-          <p id="songHeroDescription">${heroDescription}</p>
-        </div>
-      </div>
+      <header class="page-header">
+        <h1>Karaoke</h1>
+        <p id="songHeroDescription">${heroDescription}</p>
+      </header>
 
       <div class="song-shell">
         <div class="song-workspace">

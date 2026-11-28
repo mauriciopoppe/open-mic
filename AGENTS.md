@@ -144,12 +144,12 @@ open-mic arrange piano \
 ## Script organization
 - Audio and MIDI implementations live under `src/open_mic/`; use the `open-mic` command for all workflows.
 
-## Adding a Song to the Voice Song Lab
+## Adding a Song to the Song Lab
 
 Use this workflow when asked to add or prepare another karaoke song. The Song
 Lab player is generic: `#karaoke/<song-id>` loads its identity, playback,
 sections, pitch range, contour, synced lyrics, and coach notebook from
-`sites/voice/dist/assets/<song-id>/`.
+`sites/music/dist/assets/<song-id>/`.
 
 1. Keep downloaded audio, Demucs stems, MDX23C stems, models, comparison data,
    and instrumental mixes under `workspace/`. Never copy audio into `dist/`.
@@ -174,15 +174,15 @@ open-mic karaoke ingest \
    (`separate`, `karaoke compare-separators`, `karaoke merge`,
    `karaoke transcribe-vocal`, `karaoke coach-analyze`, `karaoke validate-site`).
 3. **LLM Curation Steps (`manifest.json`, `cues.json`, and `lyrics.lrc`)**:
-   - Inspect `sites/voice/dist/assets/<song-id>/lyrics.lrc` and
+   - Inspect `sites/music/dist/assets/<song-id>/lyrics.lrc` and
      `workspace/karaoke/<song-id>/transcript.json` to verify LRC timestamps
      align with the isolated vocal onset and populate labeled `sections`
      (`intro`, `verse1`, `chorus1`, `verse2`, `bridge`, `outro`) in
-     `sites/voice/dist/assets/<song-id>/manifest.json`.
+     `sites/music/dist/assets/<song-id>/manifest.json`.
    - Required manifest fields: `id`, `title`, `artist`, `duration`,
      `sourceUrl`, `frameRate`, `pitch`, and `cues` (plus optional `lyrics`:
      `"lyrics.lrc"` and `coachNote`).
-   - Base the 8–12 coach cues in `sites/voice/dist/assets/<song-id>/cues.json`
+   - Base the 8–12 coach cues in `sites/music/dist/assets/<song-id>/cues.json`
      (`start`, `end`, `fragment`, `title`, and `text`) on the generated
      `workspace/karaoke/<song-id>/coach-analysis.json` rankings for `range`,
      `highNote`, `vibrato`, `agility`, `sustain`, and `dynamics`.
@@ -193,97 +193,94 @@ open-mic karaoke ingest \
 
 ```bash
 .venv/bin/python -m unittest discover -s tests -v
-open-mic karaoke validate-site --site-dir sites/voice/dist
+open-mic karaoke validate-site --site-dir sites/music/dist
 ```
 
 Do not deploy unless the user explicitly asks. The validator must report no
 published audio and valid Song Lab manifests before publication.
 
-## Practice & Song Lab Sites (`sites/guitar/` and `sites/voice/`)
+## Music Practice & Song Lab Site (`sites/music/`)
 
-`sites/guitar/` and `sites/voice/` are tracked directly in the main `open-mic`
-Git repository. The compatibility symlink at `workspace/sites/voice` remains
-ignored and exists only for older localhost URLs.
+`sites/music/` merges the Voice Practice Room, Song Lab, and Guitar Practice
+Room into a single tracked static site in the main `open-mic` Git repository.
 
-### Frontend Architecture (`sites/guitar/dist/` and `sites/voice/dist/`)
+### Frontend Architecture (`sites/music/dist/`)
 
-Both sites use a zero-bundler ES module setup rendered declaratively with
-`htm/preact` (`https://cdn.jsdelivr.net/npm/htm@3.1.1/preact/standalone.mjs`):
+The site uses a zero-bundler ES module setup rendered declaratively with
+`htm/preact` (`https://cdn.jsdelivr.net/npm/htm@3.1.1/preact/standalone.mjs`)
+organized around a generic shell and self-contained per-app folders:
 
-- **No build step or vendoring**: Source files live directly under `dist/`. Each
+- **No build step or vendoring**: Source files live directly under `dist/`.
   `dist/index.html` is a minimal semantic shell (`<main class="shell" id="app"></main>`)
   that loads `./css/styles.css`, declares a `<script type="importmap">` (with an
   `integrity` map and matching `<link rel="modulepreload" ... crossorigin="anonymous" referrerpolicy="no-referrer">`),
   and boots `<script type="module" src="./js/app.js"></script>`.
+- **Layered & scoped CSS**: `css/styles.css` declares `@layer base, shell, apps;`
+  with shared tokens/topbar in `styles.css` and each app's stylesheet imported
+  into `@layer apps` and nested under `#<id>Page`.
+- **Adding a new music app**:
+  1. Create `dist/apps/<id>/<id>.js` exporting `<MyApp active param onNavigate onTitleChange />`.
+  2. Create `dist/apps/<id>/<id>.css` scoped to `#<id>Page` and import it in `dist/css/styles.css`.
+  3. Register one entry in `APPS` inside `dist/js/apps.js` (`id`, `label`, `Component`, optional `defaultParam`/`paramPattern`).
 - **Syntax & site checks**: Validate JS syntax with `node --check` on modified
-  modules, and run `open-mic karaoke validate-site --site-dir sites/voice/dist`
-  whenever editing `sites/voice/dist/`.
+  modules, and run `open-mic karaoke validate-site --site-dir sites/music/dist`
+  whenever editing `sites/music/dist/`.
 
-#### Guitar Practice Room (`sites/guitar/dist/`)
+#### Shell & Shared Modules (`sites/music/dist/js/`)
 
-- `index.html` & `css/styles.css`: App shell and standalone stylesheet.
-- `js/curriculum-data.js`: Pure 5-phase / 17-lesson curriculum (`1.1`–`5.1`),
-  tuning, and quiz question-bank data.
-- `js/audio.js`: Web Audio acoustic guitar sample loader, Karplus-Strong synth
-  fallback, and metronome click.
-- `js/app.js`: Declarative `htm/preact` UI (`Topbar`, `Hero`, `Fretboard`,
-  `LessonPractice`, `Curriculum`, `LessonDoc`, `App`), `#lesson-<id>` hash
-  routing, explicit Lesson practice disclosure + start/stop controls (never
-  auto-enable practice on load or lesson switch), Curriculum expand/collapse, and
-  `localStorage` persistence (`guitar-room-complete` normalized
-  `{ [lessonId]: boolean }` map and `guitar-room-hide-circles`).
+- `app.js`: Generic `<App />` shell, `<Topbar />`, and hash router driven by
+  `APPS` in `apps.js`, keeping all registered app sections mounted in the DOM
+  and toggled via `hidden` so YouTube and Web Audio media elements are preserved
+  across tab switches.
+- `apps.js`: Declarative registry of mounted music apps (`voice`, `karaoke`,
+  `guitar`) and hash-building helpers.
+- `shared/music-theory.js`: Shared pitch-class names (`NOTE_NAMES`) and `noteName()`.
+- `shared/storage.js`: Safe `localStorage` string/JSON helpers.
+- `shared/dom.js`: Shared DOM helpers (`setDomText`).
 
-#### Voice Practice Room & Song Lab (`sites/voice/dist/`)
+#### Apps (`sites/music/dist/apps/`)
 
-- `index.html` & `css/styles.css`: App shell and standalone stylesheet.
-- `js/practice-data.js`: Pure data and scale-plan helpers for the pre-vocal
-  routine, all 7 workout lanes (`coach`, `daily`, `highNotes`, `vibrato`,
-  `agility`, `riffsRuns`, `falsetto`), exercises, sessions, and teacher cues.
-- `js/piano-audio.js`: Web Audio Salamander Grand Piano sampler, stereo room
-  impulse convolver, additive synth fallback, and metronome click.
-- `js/practice-room.js`: Declarative `htm/preact` `<PracticeRoom />` UI with
-  `localStorage` persistence (`voice_preroutine_collapsed`,
-  `voice_piano_scale_shifts`, `voice_piano_bpms`, `voice_piano_metronome`) and a
-  `useRef`-driven 60fps `#timeSlider` / `#timeCurrent` loop while playing.
-- `js/song-lab.js`: Declarative `htm/preact` `<SongLab />` UI (`assets/songs.json`
-  and `assets/<song-id>/`) paired with imperative `useRef` boundaries for the
-  10-second offscreen-tiled `<canvas id="pitchCanvas">` contour renderer,
-  demand-driven 60fps playhead/readout updates (running only during active
-  playback, coalesced on-demand when paused/scrubbing, and suspended on
-  `#practice`), YouTube IFrame API host, and localhost `<audio>` + single
-  `MediaElementAudioSourceNode` clock.
-- `js/app.js`: Top-level `<App />` and `#practice` / `#karaoke/<song-id>` hash
-  router keeping both route sections mounted in the DOM and toggled via `hidden`
-  so YouTube and Web Audio media elements are not destroyed across route changes.
+- `voice/` (`voice.js`, `data.js`, `audio.js`, `voice.css`): `<VoiceApp />`
+  vocal practice room with pre-vocal routine, 7 workout lanes, Salamander Grand
+  Piano sampler + metronome, and `localStorage` persistence
+  (`voice_preroutine_collapsed`, `voice_piano_scale_shifts`, `voice_piano_bpms`,
+  `voice_piano_metronome`).
+- `karaoke/` (`karaoke.js`, `karaoke.css`): `<KaraokeApp />` Song Lab
+  (`assets/songs.json` and `assets/<song-id>/`) with 10-second offscreen-tiled
+  `<canvas id="pitchCanvas">` contour rendering, demand-driven 60fps playhead
+  updates, YouTube IFrame API host, and localhost `<audio>` clock.
+- `guitar/` (`guitar.js`, `data.js`, `audio.js`, `guitar.css`): `<GuitarApp />`
+  5-phase / 17-lesson (`1.1`–`5.1`) interactive fretboard, acoustic guitar
+  sampler + Karplus-Strong fallback, explicit Lesson practice disclosure +
+  start/stop controls, Curriculum expand/collapse, and `localStorage`
+  persistence (`guitar-room-complete`, `guitar-room-hide-circles`).
 
 #### Local Preview
 
-Serve from the repository root when previewing locally so `/sites/guitar/dist/`
-and `/sites/voice/dist/` both work and Song Lab's `localReferencePath` URLs
-under `/workspace/...` resolve on localhost:
+Serve from the repository root when previewing locally so `/sites/music/dist/`
+works and Song Lab's `localReferencePath` URLs under `/workspace/...` resolve on
+localhost:
 
 ```bash
 .venv/bin/python3 -m http.server --bind 127.0.0.1
-# Guitar: http://127.0.0.1:8000/sites/guitar/dist/#lesson-1.1
-# Voice:  http://127.0.0.1:8000/sites/voice/dist/#practice
-#         http://127.0.0.1:8000/sites/voice/dist/#karaoke/japanese-denim
+# Voice:    http://127.0.0.1:8000/sites/music/dist/#voice
+# Song Lab: http://127.0.0.1:8000/sites/music/dist/#karaoke/japanese-denim
+# Guitar:   http://127.0.0.1:8000/sites/music/dist/#guitar/1.1
 ```
 
 #### Cloudflare Workers Static Assets Deployment
 
-Each site includes a `wrangler.jsonc` (`guitar` ->
-`guitar.apps.mauriciopoppe.com` in `sites/guitar/wrangler.jsonc`, and `voice` ->
-`voice.apps.mauriciopoppe.com` in `sites/voice/wrangler.jsonc`) configured to
-serve `./dist` via Cloudflare Workers Static Assets (no Worker JS entrypoint, so
-static asset traffic is unmetered).
+`sites/music/wrangler.jsonc` (`music` -> `music.apps.mauriciopoppe.com`) is
+configured to serve `./dist` via Cloudflare Workers Static Assets (no Worker JS
+entrypoint, so static asset traffic is unmetered).
 
-Authenticate once with `npx --yes wrangler@latest login` (or load `CLOUDFLARE_API_TOKEN` from your private secrets—see below), validate before
+Authenticate once with `npx --yes wrangler@latest login` (or load
+`CLOUDFLARE_API_TOKEN` from your private secrets—see below), validate before
 publishing, and deploy from the repository root only when explicitly requested:
 
 ```bash
-open-mic karaoke validate-site --site-dir sites/voice/dist
-npx --yes wrangler@latest deploy --cwd sites/guitar
-npx --yes wrangler@latest deploy --cwd sites/voice
+open-mic karaoke validate-site --site-dir sites/music/dist
+npx --yes wrangler@latest deploy --cwd sites/music
 ```
 
 ## Private Context & Secrets

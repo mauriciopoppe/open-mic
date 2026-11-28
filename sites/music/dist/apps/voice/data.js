@@ -1,3 +1,7 @@
+import { NOTE_NAMES, noteName } from '../../js/shared/music-theory.js';
+
+export { NOTE_NAMES, noteName };
+
 export const NOTE_BEATS = {
   whole: 4,
   sevenEighths: 3.5,
@@ -10,12 +14,6 @@ export const NOTE_BEATS = {
   triplet: 1 / 3,
   sixteenth: 0.25,
 };
-
-export const NOTE_NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
-
-export function noteName(midi) {
-  return NOTE_NAMES[((midi % 12) + 12) % 12] + (Math.floor(midi / 12) - 1);
-}
 
 function rangeOffsets(from, to, step = 1) {
   const out = [];

@@ -124,7 +124,7 @@ def compute_pitch_range(frames: list[dict]) -> dict[str, int]:
 
 
 def update_song_catalog(site_dir: Path, *, song_id: str, title: str, artist: str) -> Path:
-    """Add or update the song entry in sites/voice/dist/assets/songs.json."""
+    """Add or update the song entry in sites/music/dist/assets/songs.json."""
     catalog_path = site_dir / "assets" / "songs.json"
     if catalog_path.is_file():
         catalog = json.loads(catalog_path.read_text())
@@ -159,24 +159,24 @@ def build_parser() -> argparse.ArgumentParser:
   2. MDX23C vocal extraction -> workspace/karaoke/<song-id>/separator-comparison/mdx/*(Vocals)*.wav
   3. Separator comparison    -> workspace/karaoke/<song-id>/separator-comparison/viewer/comparison.json
      Debug standalone:       open-mic karaoke compare-separators --help
-  4. Contour fusion          -> sites/voice/dist/assets/<song-id>/pitch.json
+  4. Contour fusion          -> sites/music/dist/assets/<song-id>/pitch.json
      Debug standalone:       open-mic karaoke merge --help
   5. Whisper transcription   -> workspace/karaoke/<song-id>/transcript.json
      Debug standalone:       open-mic karaoke transcribe-vocal --help
   6. Coach passage analysis  -> workspace/karaoke/<song-id>/coach-analysis.json
      Debug standalone:       open-mic karaoke coach-analyze --help
-  7. Synced lyrics lookup    -> sites/voice/dist/assets/<song-id>/lyrics.lrc (via LRCLIB)
-  8. Manifest & validation   -> sites/voice/dist/assets/<song-id>/manifest.json, cues.json, songs.json
-     Debug standalone:       open-mic karaoke validate-site --site-dir sites/voice/dist
+  7. Synced lyrics lookup    -> sites/music/dist/assets/<song-id>/lyrics.lrc (via LRCLIB)
+  8. Manifest & validation   -> sites/music/dist/assets/<song-id>/manifest.json, cues.json, songs.json
+     Debug standalone:       open-mic karaoke validate-site --site-dir sites/music/dist
 
 Remaining LLM / human-in-the-loop curation steps after ingest finishes:
-  A. Inspect workspace/karaoke/<song-id>/transcript.json and sites/voice/dist/assets/<song-id>/lyrics.lrc
+  A. Inspect workspace/karaoke/<song-id>/transcript.json and sites/music/dist/assets/<song-id>/lyrics.lrc
      to verify LRC timestamps match the isolated vocal onset and populate labeled sections
-     (intro, verse1, chorus1, verse2, bridge, outro) in sites/voice/dist/assets/<song-id>/manifest.json.
+     (intro, verse1, chorus1, verse2, bridge, outro) in sites/music/dist/assets/<song-id>/manifest.json.
   B. Inspect workspace/karaoke/<song-id>/coach-analysis.json (ranked highlights for range, highNote,
      vibrato, agility, sustain, dynamics) and write 8-12 actionable vocal coaching cards in
-     sites/voice/dist/assets/<song-id>/cues.json (plus optional coachNote in manifest.json).
-  C. Re-run: open-mic karaoke validate-site --site-dir sites/voice/dist
+     sites/music/dist/assets/<song-id>/cues.json (plus optional coachNote in manifest.json).
+  C. Re-run: open-mic karaoke validate-site --site-dir sites/music/dist
 """
     parser = argparse.ArgumentParser(
         description="Run the complete deterministic Song Lab ingestion pipeline for a song.",
@@ -193,7 +193,7 @@ Remaining LLM / human-in-the-loop curation steps after ingest finishes:
     parser.add_argument("--demucs-vocal", type=Path, help="Override path to Demucs vocals.mp3")
     parser.add_argument("--mdx-vocal", type=Path, help="Override path to MDX23C vocal stem WAV")
     parser.add_argument("--workspace", type=Path, default=Path("workspace"), help="Workspace directory (default: workspace)")
-    parser.add_argument("--site-dir", type=Path, default=Path("sites/voice/dist"), help="Voice static site dist directory")
+    parser.add_argument("--site-dir", type=Path, default=Path("sites/music/dist"), help="Music static site dist directory")
     parser.add_argument("--rmvpe-repo", type=Path, default=DEFAULT_RMVPE_REPO, help="Path to yxlllc-RMVPE repository")
     parser.add_argument("--rmvpe-model", type=Path, default=DEFAULT_RMVPE_MODEL, help="Path to RMVPE model.pt weights")
     parser.add_argument("--whisper-model", default="small.en", help="Faster-Whisper model name (default: small.en)")

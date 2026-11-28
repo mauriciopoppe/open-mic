@@ -1,5 +1,11 @@
 import { html, useCallback, useEffect, useMemo, useRef, useState } from 'htm/preact';
-import { playMetronomeClick, playTone } from './piano-audio.js';
+import { setDomText } from '../../js/shared/dom.js';
+import {
+  readStorage,
+  readStorageJson,
+  writeStorage,
+} from '../../js/shared/storage.js';
+import { playMetronomeClick, playTone, preloadPianoSamples } from './audio.js';
 import {
   ALL_ROUTINE_STEP_IDS,
   EXERCISES,
@@ -19,49 +25,16 @@ import {
   stepBeatOffset,
   totalBarBeats,
   videoUrlForExercise,
-} from './practice-data.js';
+} from './data.js';
 
 const STORAGE_KEY_PREROUTINE = 'voice_preroutine_collapsed';
 const STORAGE_KEY_SHIFTS = 'voice_piano_scale_shifts';
 const STORAGE_KEY_TEMPOS = 'voice_piano_bpms';
 const STORAGE_KEY_METRONOME = 'voice_piano_metronome';
 
-function readStorageString(key) {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-function writeStorageString(key, value) {
-  try {
-    localStorage.setItem(key, value);
-  } catch (error) {
-    console.warn(`Failed to save ${key} to localStorage`, error);
-  }
-}
-
-function setDomText(el, text) {
-  if (!el) return;
-  const first = el.firstChild;
-  if (first && first.nodeType === 3 && !first.nextSibling) {
-    if (first.data !== text) first.data = text;
-  } else {
-    el.textContent = text;
-  }
-}
-
 function readStorageObject(key) {
-  const raw = readStorageString(key);
-  if (!raw) return {};
-  try {
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === 'object' ? parsed : {};
-  } catch (error) {
-    console.warn(`Failed to parse ${key} from localStorage`, error);
-    return {};
-  }
+  const parsed = readStorageJson(key, {});
+  return parsed && typeof parsed === 'object' ? parsed : {};
 }
 
 function resolveExerciseTempo(bpmsMap, key) {
@@ -157,9 +130,9 @@ function CueCard({ cue }) {
   `;
 }
 
-export function PracticeRoom({ active, onStatusChange }) {
+export function VoiceApp({ active }) {
   const [routineCollapsed, setRoutineCollapsed] = useState(
-    () => readStorageString(STORAGE_KEY_PREROUTINE) === 'true'
+    () => readStorage(STORAGE_KEY_PREROUTINE) === 'true'
   );
   const [routineChecked, setRoutineChecked] = useState(() =>
     Object.fromEntries(ALL_ROUTINE_STEP_IDS.map((id) => [id, false]))
@@ -167,7 +140,7 @@ export function PracticeRoom({ active, onStatusChange }) {
   const [exerciseShifts, setExerciseShifts] = useState(() => readStorageObject(STORAGE_KEY_SHIFTS));
   const [exerciseBpms, setExerciseBpms] = useState(() => readStorageObject(STORAGE_KEY_TEMPOS));
   const [metronomeOn, setMetronomeOn] = useState(
-    () => readStorageString(STORAGE_KEY_METRONOME) === 'true'
+    () => readStorage(STORAGE_KEY_METRONOME) === 'true'
   );
 
   const [selected, setSelected] = useState('head');
@@ -189,8 +162,15 @@ export function PracticeRoom({ active, onStatusChange }) {
   const timeCurrentRef = useRef(null);
   const timeTotalRef = useRef(null);
   const timelineRef = useRef({ curSec: 0, totalSec: 0 });
-  const statusCbRef = useRef(onStatusChange);
-  statusCbRef.current = onStatusChange;
+  const pianoPreloadedRef = useRef(false);
+  const statusCbRef = useRef(() => {});
+
+  useEffect(() => {
+    if (active && !pianoPreloadedRef.current) {
+      pianoPreloadedRef.current = true;
+      preloadPianoSamples(() => {});
+    }
+  }, [active]);
 
   const schedRef = useRef({
     playing: false,
@@ -617,7 +597,7 @@ export function PracticeRoom({ active, onStatusChange }) {
       const nextBpms = { ...s.exerciseBpms, [s.selected]: clamped };
       s.exerciseBpms = nextBpms;
       setExerciseBpms(nextBpms);
-      writeStorageString(STORAGE_KEY_TEMPOS, JSON.stringify(nextBpms));
+      writeStorage(STORAGE_KEY_TEMPOS, JSON.stringify(nextBpms));
 
       const ex = EXERCISES[s.selected];
       const plan = currentPlanFor(s.selected);
@@ -632,7 +612,7 @@ export function PracticeRoom({ active, onStatusChange }) {
     setMetronomeOn((prev) => {
       const next = !prev;
       schedRef.current.metronomeOn = next;
-      writeStorageString(STORAGE_KEY_METRONOME, String(next));
+      writeStorage(STORAGE_KEY_METRONOME, String(next));
       return next;
     });
   }, []);
@@ -646,7 +626,7 @@ export function PracticeRoom({ active, onStatusChange }) {
       };
       s.exerciseShifts = nextShifts;
       setExerciseShifts(nextShifts);
-      writeStorageString(STORAGE_KEY_SHIFTS, JSON.stringify(nextShifts));
+      writeStorage(STORAGE_KEY_SHIFTS, JSON.stringify(nextShifts));
 
       const ex = EXERCISES[s.selected];
       const plan = currentPlanFor(s.selected, nextShifts);
@@ -806,7 +786,7 @@ export function PracticeRoom({ active, onStatusChange }) {
   const handleToggleRoutineCollapse = useCallback(() => {
     setRoutineCollapsed((prev) => {
       const next = !prev;
-      writeStorageString(STORAGE_KEY_PREROUTINE, String(next));
+      writeStorage(STORAGE_KEY_PREROUTINE, String(next));
       return next;
     });
   }, []);
@@ -866,21 +846,11 @@ export function PracticeRoom({ active, onStatusChange }) {
   const shiftsAreDefault = currentShift.keyShift === 0 && currentShift.peakPush === 0;
 
   return html`
-    <section class="route-page" id="practicePage" data-route-page="practice" hidden=${!active}>
-      <section class="hero">
-        <div>
-          <div class="eyebrow">Practice, not performance</div>
-          <h1>Give your voice a little room to open.</h1>
-          <p>
-            A gentle piano companion shaped around your Vocal Coach’s lesson: relaxed head voice,
-            chest-voice clarity, R&B agility, and open resonance.
-          </p>
-        </div>
-        <div class="hero-note">
-          Each lane starts with a clear key cue, repeats its figure without doubling the tonic, then
-          changes scale with two slow notes: the current tonic followed by the next tonic.
-        </div>
-      </section>
+    <section class="route-page" id="voicePage" data-route-page="voice" hidden=${!active}>
+      <header class="page-header">
+        <h1>Voice</h1>
+        <p>Vocal warmups, scale loops, and teacher cues.</p>
+      </header>
 
       <section class="app-grid" aria-label="Practice player">
         <article class="card player">
@@ -943,13 +913,6 @@ export function PracticeRoom({ active, onStatusChange }) {
               )}
             </div>
           </section>
-
-          <div class="card-head">
-            <div>
-              <h2 class="card-title">Piano room</h2>
-              <p class="card-subtitle">Choose a lane, then let the pattern loop beneath you.</p>
-            </div>
-          </div>
 
           <div class="now-playing">
             <div class="now-picker">
@@ -1053,7 +1016,7 @@ export function PracticeRoom({ active, onStatusChange }) {
                 <a
                   class="now-video-link"
                   id="nowVideoLink"
-                  href=${videoUrl || '#practice'}
+                  href=${videoUrl || '#voice'}
                   target="_blank"
                   rel="noopener noreferrer"
                   hidden=${!videoUrl}
