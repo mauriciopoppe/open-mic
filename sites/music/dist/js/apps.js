@@ -1,5 +1,6 @@
 import { GuitarApp } from '../apps/guitar/guitar.js';
 import { KaraokeApp } from '../apps/karaoke/karaoke.js';
+import { ToneApp } from '../apps/tone/tone.js';
 import { VoiceApp } from '../apps/voice/voice.js';
 
 /**
@@ -32,6 +33,12 @@ export const APPS = [
     defaultParam: '1.1',
     paramPattern: /^\d+\.\d+$/,
     defaultTitle: 'Guitar',
+  },
+  {
+    id: 'tone',
+    label: 'Tone',
+    Component: ToneApp,
+    defaultTitle: 'Tone',
   },
 ];
 

@@ -3,6 +3,7 @@
 @import url('../apps/voice/voice.css') layer(apps);
 @import url('../apps/karaoke/karaoke.css') layer(apps);
 @import url('../apps/guitar/guitar.css') layer(apps);
+@import url('../apps/tone/tone.css') layer(apps);
 
 @layer base {
   :root {

@@ -54,6 +54,8 @@ Available commands:
 | `midi prepare` | Align, stretch, and optionally quantize MIDI. |
 | `arrange piano` | Create a solo-piano arrangement from MIDI stems. |
 | `karaoke ingest` | Run all deterministic Song Lab ingestion steps in a single command. |
+| `guitar analyze` | Run DSP analysis on an isolated guitar stem (HSS pickup, tone knob, dynamics, Pro-Q 4 start; supports `--rig`). |
+| `guitar calibrate` | Calibrate a personal HSS rig spectral profile from tempo-synced pickup/tone recordings. |
 
 ## Key Workflows & Scripts
 
@@ -254,6 +256,9 @@ organized around a generic shell and self-contained per-app folders:
   sampler + Karplus-Strong fallback, explicit Lesson practice disclosure +
   start/stop controls, Curriculum expand/collapse, and `localStorage`
   persistence (`guitar-room-complete`, `guitar-room-hide-circles`).
+- `tone/` (`tone.js`, `data.js`, `audio.js`, `tone.css`): `<ToneApp />`
+  zero-asset Web Audio HSS Strat tone lab + 5-band Pro-Q 4 live FFT/EQ canvas,
+  dBFS level meter, and blind pickup/tone + frequency ear drills (`#tone`).
 
 #### Local Preview
 

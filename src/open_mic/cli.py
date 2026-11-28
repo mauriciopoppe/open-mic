@@ -28,6 +28,16 @@ GROUPS = {
     "arrange": {
         "piano": ("open_mic.midi.solo_piano", "Build a solo-piano arrangement from MIDI stems"),
     },
+    "guitar": {
+        "analyze": (
+            "open_mic.audio.guitar_analyze",
+            "Analyze a guitar stem for pickup, tone knob, dynamics, and EQ",
+        ),
+        "calibrate": (
+            "open_mic.audio.guitar_calibrate",
+            "Calibrate an HSS rig profile from recorded pickup/tone takes",
+        ),
+    },
 }
 
 
