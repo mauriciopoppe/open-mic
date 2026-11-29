@@ -17,13 +17,13 @@ function parseHashRoute(hashValue, savedParams) {
   }
 
   for (const app of APPS) {
-    if (hashValue === `#${app.id}`) {
+    if (hashValue === `#${app.id}` || hashValue === `#${app.id}/`) {
       const param = savedParams[app.id] ?? app.defaultParam ?? null;
       return {
         appId: app.id,
         param,
         canonicalHash: buildAppHash(app, param),
-        normalized: false,
+        normalized: hashValue.endsWith('/'),
       };
     }
 

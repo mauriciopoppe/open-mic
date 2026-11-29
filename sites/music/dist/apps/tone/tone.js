@@ -993,21 +993,30 @@ export function ToneApp({ active }) {
     }
   }, [active]);
 
-  // Keyboard shortcut: press R to trigger Play (without interfering with Cmd+R reload or inputs)
+  // Keyboard shortcuts: R = Play, T = Hear Target (drill), G = Hear Your Guess/Dial (drill)
   useEffect(() => {
     if (!active) return undefined;
     const onKeyDown = (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
-      if (e.key !== 'r' && e.key !== 'R') return;
+      const key = e.key.toLowerCase();
+      if (key !== 'r' && key !== 't' && key !== 'g') return;
       const tag = e.target?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) {
         return;
       }
-      e.preventDefault();
       if (view === 'lab') {
-        triggerStrum(currentRigConfigRef.current, playStyleRef.current);
-      } else {
+        if (key === 'r') {
+          e.preventDefault();
+          triggerStrum(currentRigConfigRef.current, playStyleRef.current);
+        }
+        return;
+      }
+      if (key === 'r' || key === 't') {
+        e.preventDefault();
         playDrillMysteryRef.current();
+      } else if (key === 'g' && canHearGuessRef.current) {
+        e.preventDefault();
+        playDrillGuessRef.current();
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -1598,6 +1607,10 @@ export function ToneApp({ active }) {
 
   const playDrillMysteryRef = useRef(playDrillMystery);
   playDrillMysteryRef.current = playDrillMystery;
+  const playDrillGuessRef = useRef(playDrillGuess);
+  playDrillGuessRef.current = playDrillGuess;
+  const canHearGuessRef = useRef(false);
+  canHearGuessRef.current = round.kind === 'rig' && (drillHearDial || round.submitted);
 
   // Optional auto-loop during Ear Drill
   useEffect(() => {
@@ -2167,8 +2180,8 @@ export function ToneApp({ active }) {
               </div>
 
               <div class="drill-actions">
-                <button type="button" class="btn-primary" onClick=${playDrillMystery}>
-                  ▶ Hear Target
+                <button type="button" class="btn-primary" title="Hear Target (T)" onClick=${playDrillMystery}>
+                  ▶ Hear Target (T)
                 </button>
                 <div class="style-pills" role="radiogroup" aria-label="Drill play style">
                   ${[
@@ -2349,8 +2362,13 @@ export function ToneApp({ active }) {
                               <div class="ab-compare-btns">
                                 ${drillHearDial
                                   ? html`
-                                      <button type="button" class="btn-ghost" onClick=${playDrillGuess}>
-                                        ▶ Hear Your Dial
+                                      <button
+                                        type="button"
+                                        class="btn-ghost"
+                                        title="Hear Your Dial (G)"
+                                        onClick=${playDrillGuess}
+                                      >
+                                        ▶ Hear Your Dial (G)
                                       </button>
                                     `
                                   : null}
@@ -2365,11 +2383,21 @@ export function ToneApp({ active }) {
                             `
                           : html`
                               <div class="ab-compare-btns">
-                                <button type="button" class="btn-ghost" onClick=${playDrillGuess}>
-                                  ▶ Hear Your Guess
+                                <button
+                                  type="button"
+                                  class="btn-ghost"
+                                  title="Hear Your Guess (G)"
+                                  onClick=${playDrillGuess}
+                                >
+                                  ▶ Hear Your Guess (G)
                                 </button>
-                                <button type="button" class="btn-primary" onClick=${playDrillMystery}>
-                                  ▶ Hear Target
+                                <button
+                                  type="button"
+                                  class="btn-primary"
+                                  title="Hear Target (T)"
+                                  onClick=${playDrillMystery}
+                                >
+                                  ▶ Hear Target (T)
                                 </button>
                               </div>
                             `}

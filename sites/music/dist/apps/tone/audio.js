@@ -76,12 +76,48 @@ function safeSetTarget(param, value, now, fallback) {
   param.setTargetAtTime(safe, now, RAMP_SEC);
 }
 
+function createTubeWarmthCurve(samples = 1024) {
+  // Subtle clean asymmetric 12AX7 tube glow (even-order warmth, zero audible fuzz)
+  const curve = new Float32Array(samples);
+  const drive = 1.45;
+  const norm = Math.tanh(drive);
+  for (let i = 0; i < samples; i += 1) {
+    const x = (i * 2) / (samples - 1) - 1;
+    const asym = Math.tanh((x + 0.035 * x * x) * drive) / norm;
+    curve[i] = Math.max(-1, Math.min(1, asym));
+  }
+  return curve;
+}
+
+function createCloseMicRoomImpulse(ctx, seconds = 0.55, preDelaySec = 0.011) {
+  // Subtle close-mic studio room air (like an SM57 a few inches off a Fender 2x12)
+  const sr = ctx.sampleRate;
+  const preSamples = Math.floor(sr * preDelaySec);
+  const totalLen = Math.floor(sr * (seconds + preDelaySec));
+  const buffer = ctx.createBuffer(2, totalLen, sr);
+  for (let ch = 0; ch < 2; ch += 1) {
+    const data = buffer.getChannelData(ch);
+    let lp = 0;
+    const alpha = 0.24; // warm ~3.2 kHz studio damping
+    for (let i = preSamples; i < totalLen; i += 1) {
+      const t = (i - preSamples) / (totalLen - preSamples);
+      const env = Math.pow(1 - t, 3.0);
+      const white = Math.random() * 2 - 1;
+      lp += alpha * (white - lp);
+      data[i] = lp * env * 0.38;
+    }
+  }
+  return buffer;
+}
+
 /**
  * Self-contained Web Audio DSP engine for the Tone Lab & Ear Drill.
  * Signal path:
  *   Chord synth -> Pickup shaping (warmth + notch + LPF) -> Tone knob LPF
+ *               -> Subtle Clean Tube Glow + 2x12 Cab Contour
  *               -> 5-band Pro-Q 4 EQ (24 dB/oct cuts + Gain Scale)
- *               -> Optional drill / solo -> Master Gain -> AnalyserNode -> Destination
+ *               -> Optional drill / solo -> Subtle Close-Mic Room Air
+ *               -> Master Gain -> AnalyserNode -> Destination
  */
 export class ToneAudioEngine {
   constructor() {
@@ -135,6 +171,22 @@ export class ToneAudioEngine {
     toneLpf.frequency.value = 8500;
     toneLpf.Q.value = 1.15;
 
+    // Subtle clean tube warmth + open-back 2x12 cab contour (under-the-hood realism)
+    const tubeWarmth = ctx.createWaveShaper();
+    tubeWarmth.curve = createTubeWarmthCurve();
+    tubeWarmth.oversample = '2x';
+
+    const cabBody = ctx.createBiquadFilter();
+    cabBody.type = 'peaking';
+    cabBody.frequency.value = 115;
+    cabBody.Q.value = 0.9;
+    cabBody.gain.value = 1.4;
+
+    const cabRoll = ctx.createBiquadFilter();
+    cabRoll.type = 'lowpass';
+    cabRoll.frequency.value = 6400;
+    cabRoll.Q.value = 0.65;
+
     // 5-band Pro-Q 4 style EQ (24 dB/oct cascaded HPF & LPF to match Pro-Q 4)
     const eqHpf = ctx.createBiquadFilter();
     eqHpf.type = 'highpass';
@@ -184,6 +236,12 @@ export class ToneAudioEngine {
     soloFilter.frequency.value = 1000;
     soloFilter.Q.value = 2.2;
 
+    // Subtle close-mic studio room air (muted during Band Solo)
+    const roomConvolver = ctx.createConvolver();
+    roomConvolver.buffer = createCloseMicRoomImpulse(ctx);
+    const roomWet = ctx.createGain();
+    roomWet.gain.value = 0.14;
+
     // Master gain & analyser
     const masterGain = ctx.createGain();
     masterGain.gain.value = dbfsToGain(-12);
@@ -199,6 +257,9 @@ export class ToneAudioEngine {
       pickupBite,
       pickupLpf,
       toneLpf,
+      tubeWarmth,
+      cabBody,
+      cabRoll,
       eqHpf,
       eqHpf2,
       eqMud,
@@ -208,13 +269,17 @@ export class ToneAudioEngine {
       eqLpf2,
       drillFilter,
       soloFilter,
-      masterGain,
-      analyser,
-      ctx.destination,
     ];
     for (let i = 0; i < chain.length - 1; i += 1) {
       chain[i].connect(chain[i + 1]);
     }
+
+    soloFilter.connect(masterGain);
+    soloFilter.connect(roomConvolver);
+    roomConvolver.connect(roomWet);
+    roomWet.connect(masterGain);
+    masterGain.connect(analyser);
+    analyser.connect(ctx.destination);
 
     this.nodes = {
       input,
@@ -223,6 +288,9 @@ export class ToneAudioEngine {
       pickupBite,
       pickupLpf,
       toneLpf,
+      tubeWarmth,
+      cabBody,
+      cabRoll,
       eqHpf,
       eqHpf2,
       eqMud,
@@ -232,6 +300,7 @@ export class ToneAudioEngine {
       eqLpf2,
       drillFilter,
       soloFilter,
+      roomWet,
       masterGain,
       analyser,
     };
@@ -301,13 +370,15 @@ export class ToneAudioEngine {
       safeSetTarget(n.drillFilter.gain, 0, now, 0);
     }
 
-    // Optional Pro-Q 4 headphone band solo
+    // Optional Pro-Q 4 headphone band solo (mute room air while soloing a band)
     if (soloBand && !bypass) {
       if (n.soloFilter.type !== 'bandpass') n.soloFilter.type = 'bandpass';
       safeSetTarget(n.soloFilter.frequency, Math.max(40, Math.min(12000, soloBand.hz)), now, 1000);
       safeSetTarget(n.soloFilter.Q, Math.max(1.0, Math.min(4.0, soloBand.q || 2.0)), now, 2.0);
-    } else if (n.soloFilter.type !== 'allpass') {
-      n.soloFilter.type = 'allpass';
+      safeSetTarget(n.roomWet.gain, 0, now, 0);
+    } else {
+      if (n.soloFilter.type !== 'allpass') n.soloFilter.type = 'allpass';
+      safeSetTarget(n.roomWet.gain, 0.14, now, 0.14);
     }
 
     // Master output level
@@ -323,7 +394,8 @@ export class ToneAudioEngine {
       const buffer = electricBuffers.get(sampleMidi);
       const src = ctx.createBufferSource();
       src.buffer = buffer;
-      src.playbackRate.setValueAtTime(Math.pow(2, (midi - sampleMidi) / 12), start);
+      const microCents = (Math.random() - 0.5) * 4; // subtle ±2 cent organic string shimmer
+      src.playbackRate.setValueAtTime(Math.pow(2, (midi - sampleMidi + microCents / 100) / 12), start);
 
       const env = ctx.createGain();
       const release = Math.min(0.08, duration * 0.25);
@@ -404,9 +476,11 @@ export class ToneAudioEngine {
       for (const hit of hits) {
         const start = baseTime + hit.beatOffset * beat;
         hit.notes.forEach((f, idx) => {
-          this._triggerVoice(f, start + idx * hit.stagger, {
+          const jitter = idx === 0 ? 0 : (Math.random() - 0.5) * 0.005;
+          const vel = idx === hit.notes.length - 1 ? 1.08 : idx === 0 ? 0.96 : 0.92;
+          this._triggerVoice(f, Math.max(baseTime, start + idx * hit.stagger + jitter), {
             duration: hit.dur,
-            gain: hit.gain,
+            gain: hit.gain * vel,
             startCut: 6600,
             endCut: 1500,
           });
@@ -427,9 +501,10 @@ export class ToneAudioEngine {
       for (const step of phrase) {
         const start = baseTime + step.beatOffset * beat;
         step.notes.forEach((f, idx) => {
-          this._triggerVoice(f, start + idx * 0.01, {
+          const jitter = idx === 0 ? 0 : (Math.random() - 0.5) * 0.004;
+          this._triggerVoice(f, Math.max(baseTime, start + idx * 0.011 + jitter), {
             duration: step.dur,
-            gain: step.gain,
+            gain: step.gain * (0.96 + Math.random() * 0.08),
             startCut: 7200,
             endCut: 1800,
           });
@@ -438,11 +513,13 @@ export class ToneAudioEngine {
       return;
     }
 
-    // Default: exact 1-bar rolled Am9 chord at 100 BPM
+    // Default: exact 1-bar humanized rolled Am9 chord at 100 BPM
+    const chordArc = [0.95, 0.88, 0.92, 0.98, 1.04, 1.08];
     CHORD_FREQS.forEach((freq, idx) => {
-      this._triggerVoice(freq, baseTime + idx * 0.02, {
+      const jitter = idx === 0 ? 0 : (Math.random() - 0.5) * 0.006;
+      this._triggerVoice(freq, Math.max(baseTime, baseTime + idx * 0.022 + jitter), {
         duration: LOOP_BAR_SEC - 0.08,
-        gain: 0.18,
+        gain: 0.18 * (chordArc[idx] ?? 1.0),
         startCut: 5200,
         endCut: 1100,
       });

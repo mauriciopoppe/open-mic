@@ -106,7 +106,7 @@ function saveCirclesHidden(hidden) {
 }
 
 function fretFromKeyboardEvent(event) {
-  const match = event.code.match(/^Digit([0-9])$/);
+  const match = event.code.match(/^(?:Digit|Numpad)([0-9])$/);
   if (!match) return null;
   const digit = Number(match[1]);
   if (!event.shiftKey) return digit;
@@ -452,12 +452,10 @@ function Fretboard({
 }
 
 function LessonPractice({
-  expanded,
   quiz,
   circlesHidden,
-  practiceContentRef,
-  onToggleExpandFallback,
   onTogglePractice,
+  onPlayOpenAnchor,
   onReplay,
   onToggleCircles,
 }) {
@@ -474,29 +472,12 @@ function LessonPractice({
         <div>
           <h3>Lesson practice</h3>
           <p class="question-intro" id="practiceSummary">
-            Optional ear & fretboard recall drills—expand when you are ready to practice.
+            Ear & fretboard recall drills for the current story step.
           </p>
         </div>
-        <button
-          type="button"
-          class="quiz-action practice-toggle"
-          id="practiceExpandBtn"
-          commandfor="practiceContent"
-          command="--toggle"
-          aria-expanded=${String(expanded)}
-          onClick=${SUPPORTS_INVOKER_COMMANDS ? undefined : onToggleExpandFallback}
-        >
-          <span class="expand">Expand practice</span>
-          <span class="collapse">Collapse</span>
-        </button>
       </div>
 
-      <div
-        class="practice-content"
-        id="practiceContent"
-        ref=${practiceContentRef}
-        hidden=${expanded ? false : 'until-found'}
-      >
+      <div class="practice-content" id="practiceContent">
         <div class="practice-controls">
           <button
             type="button"
@@ -506,6 +487,15 @@ function LessonPractice({
             onClick=${onTogglePractice}
           >
             ${quiz.active ? '■ Stop practicing' : '▶ Start practicing'}
+          </button>
+          <button
+            type="button"
+            class="quiz-action"
+            id="openAnchorButton"
+            title="Play open string anchor without submitting a guess (O)"
+            onClick=${onPlayOpenAnchor}
+          >
+            🎵 Open · O
           </button>
           <button
             type="button"
@@ -545,7 +535,7 @@ function LessonPractice({
           <div class="quiz-actions" id="quizActions">
             <span class="muted">
               ${quiz.target
-                ? 'Fret keys: 0–9 · Shift+0–5: frets 10–15 · Space: reveal · R: replay'
+                ? 'Fret keys: 0–9 · Shift+0–5: frets 10–15 · O: open string · R: replay · Space: reveal'
                 : 'Space: reveal answer'}
             </span>
           </div>
@@ -721,7 +711,6 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
   const [circlesHidden, setCirclesHidden] = useState(() => loadCirclesHidden());
   const [completionMap, setCompletionMap] = useState(() => saveCompletionMap(loadCompletionMap()));
   const [openPhases, setOpenPhases] = useState(() => [initialLesson.phaseIndex]);
-  const [practiceExpanded, setPracticeExpanded] = useState(false);
   const [quiz, setQuiz] = useState(INITIAL_QUIZ_STATE);
   const [sampleStatus, setSampleStatus] = useState({
     text: 'loading acoustic guitar…',
@@ -744,7 +733,6 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
     [lesson, exIndex, keyPc, boxValue, labelIndex]
   );
 
-  const practiceContentRef = useRef(null);
   const pressedTimerRef = useRef(null);
   const quizAudioTimerRef = useRef(null);
   const quizAdvanceTimerRef = useRef(null);
@@ -793,7 +781,6 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
       stopPlayback();
       resetTransport();
       resetPractice();
-      setPracticeExpanded(false);
       setLessonId(nextLesson.id);
       setExIndex(0);
       setBpm(nextLesson.exercises[0].bpm);
@@ -850,22 +837,10 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
     if (quiz.active) {
       resetPractice();
     } else {
-      setPracticeExpanded(true);
       quizBagRef.current = { bag: null, scope: null, lastSignature: '' };
       startNextQuestion();
     }
   }, [quiz.active, resetPractice, startNextQuestion]);
-
-  const setExpandedState = useCallback(
-    (nextExpanded) => {
-      const value = Boolean(nextExpanded);
-      setPracticeExpanded(value);
-      if (!value) {
-        resetPractice();
-      }
-    },
-    [resetPractice]
-  );
 
   const recordQuizResult = useCallback(
     (currentQuiz, correct, revealed = false) => {
@@ -904,8 +879,14 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
     [clearQuizTimers, playNote, startNextQuestion]
   );
 
+  const lastStringRef = useRef(0);
+  useEffect(() => {
+    lastStringRef.current = exercise.strings?.[0] ?? 0;
+  }, [exercise]);
+
   const handlePlayFret = useCallback(
     (string, fret) => {
+      lastStringRef.current = string;
       playNote(tuning[string] + fret);
       clearTimeout(pressedTimerRef.current);
       setPressedCoord(`${string}:${fret}`);
@@ -919,6 +900,15 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
     },
     [playNote, quiz, recordQuizResult]
   );
+
+  const playOpenAnchor = useCallback(() => {
+    const anchorString =
+      quiz.active && quiz.target ? quiz.target.string : lastStringRef.current;
+    playNote(tuning[anchorString]);
+    clearTimeout(pressedTimerRef.current);
+    setPressedCoord(`${anchorString}:0`);
+    pressedTimerRef.current = setTimeout(() => setPressedCoord(null), 180);
+  }, [playNote, quiz.active, quiz.target]);
 
   const replayCurrentNote = useCallback(() => {
     if (quiz.active && quiz.target) {
@@ -1021,28 +1011,20 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
     return () => window.removeEventListener('storage', onStorage);
   }, []);
 
-  // Invoker command events (--toggle-all on #curriculum, --toggle on #practiceContent)
-  // and find-in-page beforematch sync on #practiceContent.
+  // Invoker command events (--toggle-all on #curriculum).
   useEffect(() => {
     if (!active) return undefined;
     const onCommand = (event) => {
       if (event.command === '--toggle-all' && event.target.id === 'curriculum') {
         toggleAllPhases();
-      } else if (event.command === '--toggle' && event.target.id === 'practiceContent') {
-        setExpandedState(!practiceExpanded);
       }
     };
-    const onBeforeMatch = () => setPracticeExpanded(true);
 
     document.addEventListener('command', onCommand, { capture: true });
-    const contentNode = practiceContentRef.current;
-    contentNode?.addEventListener('beforematch', onBeforeMatch);
-
     return () => {
       document.removeEventListener('command', onCommand, { capture: true });
-      contentNode?.removeEventListener('beforematch', onBeforeMatch);
     };
-  }, [active, practiceExpanded, setExpandedState, toggleAllPhases]);
+  }, [active, toggleAllPhases]);
 
   // Metronome and fretboard exercise playback loop.
   useEffect(() => {
@@ -1095,13 +1077,21 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
         return;
       }
 
-      if (quiz.active && quiz.kind === 'name' && quiz.target) {
-        const fret = fretFromKeyboardEvent(event);
-        if (fret !== null && fret >= 0 && fret <= 15) {
-          event.preventDefault();
-          handlePlayFret(quiz.target.string, fret);
-          return;
-        }
+      const fret = fretFromKeyboardEvent(event);
+      if (fret !== null && fret >= 0 && fret <= 15) {
+        event.preventDefault();
+        const targetString =
+          quiz.active && quiz.kind === 'name' && quiz.target
+            ? quiz.target.string
+            : lastStringRef.current;
+        handlePlayFret(targetString, fret);
+        return;
+      }
+
+      if (event.key.toLowerCase() === 'o') {
+        event.preventDefault();
+        playOpenAnchor();
+        return;
       }
 
       if (event.key.toLowerCase() === 'h') {
@@ -1124,7 +1114,7 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [active, handlePlayFret, quiz, replayCurrentNote, revealOrAdvance, toggleCircles]);
+  }, [active, handlePlayFret, playOpenAnchor, quiz, replayCurrentNote, revealOrAdvance, toggleCircles]);
 
   const lastStep = exIndex === lesson.exercises.length - 1;
   const lastLesson = lessonIndex === allLessons.length - 1;
@@ -1341,12 +1331,10 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
         </div>
 
         <${LessonPractice}
-          expanded=${practiceExpanded}
           quiz=${quiz}
           circlesHidden=${circlesHidden}
-          practiceContentRef=${practiceContentRef}
-          onToggleExpandFallback=${() => setExpandedState(!practiceExpanded)}
           onTogglePractice=${togglePractice}
+          onPlayOpenAnchor=${playOpenAnchor}
           onReplay=${replayCurrentNote}
           onToggleCircles=${toggleCircles}
         />
