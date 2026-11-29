@@ -80,8 +80,8 @@ function safeSetTarget(param, value, now, fallback) {
  * Self-contained Web Audio DSP engine for the Tone Lab & Ear Drill.
  * Signal path:
  *   Chord synth -> Pickup shaping (warmth + notch + LPF) -> Tone knob LPF
- *               -> 5-band EQ (HPF, 280Hz, 1kHz, 2.6kHz, LPF)
- *               -> Optional drill peaking filter -> Master Gain -> AnalyserNode -> Destination
+ *               -> 5-band Pro-Q 4 EQ (24 dB/oct cuts + Gain Scale)
+ *               -> Optional drill / solo -> Master Gain -> AnalyserNode -> Destination
  */
 export class ToneAudioEngine {
   constructor() {
@@ -135,11 +135,16 @@ export class ToneAudioEngine {
     toneLpf.frequency.value = 8500;
     toneLpf.Q.value = 1.15;
 
-    // 5-band Pro-Q 4 style EQ
+    // 5-band Pro-Q 4 style EQ (24 dB/oct cascaded HPF & LPF to match Pro-Q 4)
     const eqHpf = ctx.createBiquadFilter();
     eqHpf.type = 'highpass';
     eqHpf.frequency.value = 40;
     eqHpf.Q.value = 0.7;
+
+    const eqHpf2 = ctx.createBiquadFilter();
+    eqHpf2.type = 'highpass';
+    eqHpf2.frequency.value = 40;
+    eqHpf2.Q.value = 0.7;
 
     const eqMud = ctx.createBiquadFilter();
     eqMud.type = 'peaking';
@@ -160,6 +165,11 @@ export class ToneAudioEngine {
     eqLpf.type = 'lowpass';
     eqLpf.frequency.value = 10000;
     eqLpf.Q.value = 0.7;
+
+    const eqLpf2 = ctx.createBiquadFilter();
+    eqLpf2.type = 'lowpass';
+    eqLpf2.frequency.value = 10000;
+    eqLpf2.Q.value = 0.7;
 
     // Drill peaking filter (0 dB when not in frequency drill)
     const drillFilter = ctx.createBiquadFilter();
@@ -190,10 +200,12 @@ export class ToneAudioEngine {
       pickupLpf,
       toneLpf,
       eqHpf,
+      eqHpf2,
       eqMud,
       eqMid,
       eqSnap,
       eqLpf,
+      eqLpf2,
       drillFilter,
       soloFilter,
       masterGain,
@@ -212,10 +224,12 @@ export class ToneAudioEngine {
       pickupLpf,
       toneLpf,
       eqHpf,
+      eqHpf2,
       eqMud,
       eqMid,
       eqSnap,
       eqLpf,
+      eqLpf2,
       drillFilter,
       soloFilter,
       masterGain,
@@ -225,11 +239,21 @@ export class ToneAudioEngine {
     this.timeData = new Float32Array(analyser.fftSize);
   }
 
-  applyRig({ pickupId, toneKnob, eq, levelDbfs, bypass = false, drill = null, soloBand = null }) {
+  applyRig({
+    pickupId,
+    toneKnob,
+    eq,
+    eqGainScale = 100,
+    levelDbfs,
+    bypass = false,
+    drill = null,
+    soloBand = null,
+  }) {
     if (!this.ctx || !this.nodes) return;
     const now = this.ctx.currentTime;
     const n = this.nodes;
     const pickup = pickupById(pickupId);
+    const scale = Math.max(0, Math.min(2, (eqGainScale ?? 100) / 100));
 
     // Pickup shaping
     safeSetTarget(n.pickupWarmth.gain, bypass ? 0 : pickup.warmthDb, now, 0);
@@ -242,23 +266,31 @@ export class ToneAudioEngine {
     safeSetTarget(n.toneLpf.frequency, bypass ? 14000 : toneKnobToHz(toneKnob), now, 8500);
 
     // 5-band Pro-Q 4 EQ (clamped for IIR biquad stability during fast drags)
-    safeSetTarget(n.eqHpf.frequency, bypass ? 25 : Math.max(20, Math.min(400, eq.hpfHz)), now, 40);
-    safeSetTarget(n.eqHpf.Q, Math.max(0.4, Math.min(2.5, eq.hpfQ ?? 0.7)), now, 0.7);
+    const hpfHz = bypass ? 25 : Math.max(20, Math.min(400, eq.hpfHz));
+    const hpfQ = Math.max(0.4, Math.min(2.5, eq.hpfQ ?? 0.7));
+    safeSetTarget(n.eqHpf.frequency, hpfHz, now, 40);
+    safeSetTarget(n.eqHpf.Q, hpfQ, now, 0.7);
+    safeSetTarget(n.eqHpf2.frequency, hpfHz, now, 40);
+    safeSetTarget(n.eqHpf2.Q, hpfQ, now, 0.7);
 
     safeSetTarget(n.eqMud.frequency, Math.max(80, Math.min(800, eq.mudHz ?? 280)), now, 280);
     safeSetTarget(n.eqMud.Q, Math.max(0.4, Math.min(4.0, eq.mudQ ?? 1.2)), now, 1.2);
-    safeSetTarget(n.eqMud.gain, bypass ? 0 : Math.max(-15, Math.min(15, eq.mudDb)), now, 0);
+    safeSetTarget(n.eqMud.gain, bypass ? 0 : Math.max(-15, Math.min(15, (eq.mudDb || 0) * scale)), now, 0);
 
     safeSetTarget(n.eqMid.frequency, Math.max(300, Math.min(3000, eq.midHz ?? 1000)), now, 1000);
     safeSetTarget(n.eqMid.Q, Math.max(0.4, Math.min(4.0, eq.midQ ?? 1.1)), now, 1.1);
-    safeSetTarget(n.eqMid.gain, bypass ? 0 : Math.max(-15, Math.min(15, eq.midDb)), now, 0);
+    safeSetTarget(n.eqMid.gain, bypass ? 0 : Math.max(-15, Math.min(15, (eq.midDb || 0) * scale)), now, 0);
 
     safeSetTarget(n.eqSnap.frequency, Math.max(1000, Math.min(7000, eq.snapHz ?? 2600)), now, 2600);
     safeSetTarget(n.eqSnap.Q, Math.max(0.4, Math.min(4.0, eq.snapQ ?? 1.4)), now, 1.4);
-    safeSetTarget(n.eqSnap.gain, bypass ? 0 : Math.max(-15, Math.min(15, eq.snapDb)), now, 0);
+    safeSetTarget(n.eqSnap.gain, bypass ? 0 : Math.max(-15, Math.min(15, (eq.snapDb || 0) * scale)), now, 0);
 
-    safeSetTarget(n.eqLpf.frequency, bypass ? 16000 : Math.max(1200, Math.min(16000, eq.lpfHz)), now, 10000);
-    safeSetTarget(n.eqLpf.Q, Math.max(0.4, Math.min(2.5, eq.lpfQ ?? 0.7)), now, 0.7);
+    const lpfHz = bypass ? 16000 : Math.max(1200, Math.min(16000, eq.lpfHz));
+    const lpfQ = Math.max(0.4, Math.min(2.5, eq.lpfQ ?? 0.7));
+    safeSetTarget(n.eqLpf.frequency, lpfHz, now, 10000);
+    safeSetTarget(n.eqLpf.Q, lpfQ, now, 0.7);
+    safeSetTarget(n.eqLpf2.frequency, lpfHz, now, 10000);
+    safeSetTarget(n.eqLpf2.Q, lpfQ, now, 0.7);
 
     // Optional drill filter
     if (drill && !bypass) {

@@ -231,16 +231,24 @@ function biquadMagDb(type, f0, q, gainDb, freqs, fs = 44100) {
   return out;
 }
 
-function evalProQBandDb(eq, band, freqs) {
+function evalProQBandDb(eq, band, freqs, gainScale = 100) {
   const bp = bandParams(eq, band);
+  const scale = Math.max(0, Math.min(2, gainScale / 100));
   const filterType = band.key === 'hpf' ? 'highpass' : band.key === 'lpf' ? 'lowpass' : 'peaking';
-  return biquadMagDb(filterType, bp.hz, bp.q, bp.db, freqs);
+  const mag = biquadMagDb(filterType, bp.hz, bp.q, bp.db * scale, freqs);
+  // Match Pro-Q 4's standard 24 dB/oct Low Cut / High Cut (2 cascaded 2nd-order stages)
+  if (band.type === 'cut') {
+    for (let i = 0; i < mag.length; i += 1) {
+      mag[i] *= 2;
+    }
+  }
+  return mag;
 }
 
-function evalProQCompositeDb(eq, freqs) {
+function evalProQCompositeDb(eq, freqs, gainScale = 100) {
   const total = new Float32Array(freqs.length);
   for (const band of PROQ_BANDS) {
-    const bandDb = evalProQBandDb(eq, band, freqs);
+    const bandDb = evalProQBandDb(eq, band, freqs, gainScale);
     for (let i = 0; i < freqs.length; i += 1) {
       total[i] += bandDb[i];
     }
@@ -891,6 +899,7 @@ export function ToneApp({ active }) {
   const [levelDbfs, setLevelDbfs] = useState(-12);
   const [muted, setMuted] = useState(false);
   const [eq, setEq] = useState(DEFAULT_EQ);
+  const [eqGainScale, setEqGainScale] = useState(100);
   const [selectedBandKey, setSelectedBandKey] = useState('mud');
   const [soloActive, setSoloActive] = useState(false);
   const [songPresetId, setSongPresetId] = useState('');
@@ -901,6 +910,7 @@ export function ToneApp({ active }) {
 
   // Ear drill state
   const [drillMode, setDrillMode] = useState('rig'); // 'rig' | 'freq'
+  const [drillHearDial, setDrillHearDial] = useState(true); // Guided tier: hear your dial as you match
   const [freqCutMode, setFreqCutMode] = useState(false);
   const [drillLooping, setDrillLooping] = useState(false);
   const [round, setRound] = useState(() => createRigRound());
@@ -922,6 +932,7 @@ export function ToneApp({ active }) {
   const peakStateRef = useRef({ holdDb: -60, holdAt: 0 });
   const prevRigRef = useRef(null);
   const loopTimerRef = useRef(null);
+  const dialStrumTimerRef = useRef(null);
   const meterTickRef = useRef(0);
 
   const selectedBand = useMemo(
@@ -931,6 +942,8 @@ export function ToneApp({ active }) {
 
   const eqRef = useRef(eq);
   eqRef.current = eq;
+  const eqGainScaleRef = useRef(eqGainScale);
+  eqGainScaleRef.current = eqGainScale;
   const selectedBandRef = useRef(selectedBand);
   selectedBandRef.current = selectedBand;
 
@@ -954,12 +967,13 @@ export function ToneApp({ active }) {
       pickupId,
       toneKnob,
       eq,
+      eqGainScale,
       levelDbfs: muted ? -96 : levelDbfs,
       bypass,
       drill: null,
       soloBand: soloActive ? { hz: bp.hz, q: Math.max(1.4, bp.q * 1.4) } : null,
     };
-  }, [bypass, eq, levelDbfs, muted, pickupId, selectedBand, soloActive, toneKnob]);
+  }, [bypass, eq, eqGainScale, levelDbfs, muted, pickupId, selectedBand, soloActive, toneKnob]);
 
   const currentRigConfigRef = useRef(currentRigConfig);
   currentRigConfigRef.current = currentRigConfig;
@@ -978,6 +992,27 @@ export function ToneApp({ active }) {
       preloadElectricGuitarSamples();
     }
   }, [active]);
+
+  // Keyboard shortcut: press R to trigger Play (without interfering with Cmd+R reload or inputs)
+  useEffect(() => {
+    if (!active) return undefined;
+    const onKeyDown = (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+      if (e.key !== 'r' && e.key !== 'R') return;
+      const tag = e.target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) {
+        return;
+      }
+      e.preventDefault();
+      if (view === 'lab') {
+        triggerStrum(currentRigConfigRef.current, playStyleRef.current);
+      } else {
+        playDrillMysteryRef.current();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [active, triggerStrum, view]);
 
   // Stop playback and loops when navigating away from #tone or switching views
   useEffect(() => {
@@ -1139,8 +1174,9 @@ export function ToneApp({ active }) {
         // Pro-Q 4 shaded fill & outline for currently selected EQ band (instant analytic response)
         const curBand = selectedBandRef.current;
         const curEq = eqRef.current;
+        const curScale = eqGainScaleRef.current;
         if (!bypass && curBand) {
-          const bandDb = evalProQBandDb(curEq, curBand, CURVE_FREQS);
+          const bandDb = evalProQBandDb(curEq, curBand, CURVE_FREQS, curScale);
           ctx.beginPath();
           ctx.moveTo(0, zeroY);
           for (let i = 0; i < CURVE_POINTS; i += 1) {
@@ -1199,8 +1235,21 @@ export function ToneApp({ active }) {
           ctx.stroke();
         }
 
-        // Master 5-band Pro-Q 4 composite EQ curve (updates live at 60fps for Freq, Gain & Q)
-        const responseDb = bypass ? null : evalProQCompositeDb(curEq, CURVE_FREQS);
+        // Master 5-band Pro-Q 4 composite EQ curve (shaded gold hills + outline, like Pro-Q 4)
+        const responseDb = bypass ? null : evalProQCompositeDb(curEq, CURVE_FREQS, curScale);
+        if (responseDb) {
+          ctx.beginPath();
+          ctx.moveTo(0, zeroY);
+          for (let i = 0; i < CURVE_POINTS; i += 1) {
+            const x = freqToX(CURVE_FREQS[i], plotW);
+            const db = Math.max(-18, Math.min(18, responseDb[i]));
+            ctx.lineTo(x, dbToY(db, padTop, plotH));
+          }
+          ctx.lineTo(plotW, zeroY);
+          ctx.closePath();
+          ctx.fillStyle = 'rgba(242, 198, 110, 0.14)';
+          ctx.fill();
+        }
         ctx.beginPath();
         for (let i = 0; i < CURVE_POINTS; i += 1) {
           const x = freqToX(CURVE_FREQS[i], plotW);
@@ -1213,7 +1262,7 @@ export function ToneApp({ active }) {
         ctx.lineWidth = 2.4;
         ctx.stroke();
 
-        // Pro-Q 4 interactive band dots directly on the graph
+        // Pro-Q 4 interactive band dots (dots stay at raw band gain while Gain Scale smooths the gold hills)
         for (const band of PROQ_BANDS) {
           const bp = bandParams(curEq, band);
           const bx = freqToX(bp.hz, plotW);
@@ -1378,11 +1427,13 @@ export function ToneApp({ active }) {
       setPickupId(preset.pickupId);
       setToneKnob(preset.toneKnob);
       setEq(preset.eq);
+      setEqGainScale(100);
       triggerStrum(
         {
           pickupId: preset.pickupId,
           toneKnob: preset.toneKnob,
           eq: preset.eq,
+          eqGainScale: 100,
           levelDbfs: muted ? -96 : levelDbfs,
           bypass: false,
           drill: null,
@@ -1403,11 +1454,13 @@ export function ToneApp({ active }) {
       if (item.pickupId) setPickupId(item.pickupId);
       if (item.toneKnob !== null && item.toneKnob !== undefined) setToneKnob(item.toneKnob);
       setEq(item.eq);
+      setEqGainScale(100);
       triggerStrum(
         {
           pickupId: nextPickup,
           toneKnob: nextTone,
           eq: item.eq,
+          eqGainScale: 100,
           levelDbfs: muted ? -96 : levelDbfs,
           bypass: false,
           drill: null,
@@ -1485,21 +1538,28 @@ export function ToneApp({ active }) {
     }
   }, [freqCutMode, getEngine, round]);
 
+  const playDrillDial = useCallback(
+    (dialPickupId, dialTone) => {
+      getEngine().strumChord(
+        {
+          pickupId: dialPickupId,
+          toneKnob: dialTone,
+          eq: DEFAULT_EQ,
+          levelDbfs: -12,
+          bypass: false,
+          drill: null,
+          soloBand: null,
+        },
+        playStyleRef.current
+      );
+    },
+    [getEngine]
+  );
+
   const playDrillGuess = useCallback(() => {
     if (round.kind !== 'rig') return;
-    getEngine().strumChord(
-      {
-        pickupId: round.dialPickupId,
-        toneKnob: round.dialTone,
-        eq: DEFAULT_EQ,
-        levelDbfs: -12,
-        bypass: false,
-        drill: null,
-        soloBand: null,
-      },
-      playStyleRef.current
-    );
-  }, [getEngine, round]);
+    playDrillDial(round.dialPickupId, round.dialTone);
+  }, [playDrillDial, round]);
 
   const playDrillSoloBand = useCallback(() => {
     if (round.kind !== 'freq') return;
@@ -1630,6 +1690,7 @@ export function ToneApp({ active }) {
                     <button
                       type="button"
                       class="btn-primary"
+                      title="Play (R)"
                       onClick=${() => triggerStrum(currentRigConfigRef.current, playStyleRef.current)}
                     >
                       ▶ Play
@@ -1722,6 +1783,9 @@ export function ToneApp({ active }) {
                                 <span class="badge tone">Tone ${s.toneKnob}</span>
                                 <span class="badge vibe">${s.vibe}</span>
                               </div>
+                              ${s.pedals
+                                ? html`<div class="song-preset-pedals">${s.pedals}</div>`
+                                : null}
                             </button>
                           `;
                         })}
@@ -1732,8 +1796,15 @@ export function ToneApp({ active }) {
                 ${activeSongPreset
                   ? html`
                       <div class="song-preset-note">
-                        <strong>${activeSongPreset.title} (${activeSongPreset.artist}):</strong>
-                        ${' '}${activeSongPreset.note}
+                        <div>
+                          <strong>${activeSongPreset.title} (${activeSongPreset.artist}):</strong>
+                          ${' '}${activeSongPreset.note}
+                        </div>
+                        ${activeSongPreset.pedals
+                          ? html`<div class="song-preset-note-pedals">
+                              <strong>Logic Pro Chain:</strong> ${activeSongPreset.pedals}
+                            </div>`
+                          : null}
                       </div>
                     `
                   : null}
@@ -1799,33 +1870,72 @@ export function ToneApp({ active }) {
 
                 <div class="section-head">
                   <span class="strip-label">Pro-Q 4 Interactive EQ</span>
-                  <p class="section-sub">
-                    Coral = Pickup + Tone (faded dashed = previous) · Gold = Pro-Q 4 EQ · Blue = Live audio
-                  </p>
+                  <div class="graph-legend" aria-label="Graph line legend">
+                    <span class="legend-item">
+                      <span class="legend-swatch coral"></span>Pickup + Tone
+                    </span>
+                    <span class="legend-item">
+                      <span class="legend-swatch coral-dashed"></span>Previous Pickup + Tone
+                    </span>
+                    <span class="legend-item">
+                      <span class="legend-swatch gold"></span>Pro-Q 4 EQ
+                    </span>
+                    <span class="legend-item">
+                      <span class="legend-swatch blue"></span>Live Audio
+                    </span>
+                  </div>
                 </div>
 
                 <div class="lingo-section">
                   <div class="lingo-row" aria-label="Sound lingo EQ presets">
                     <span class="landmark-title">Sound Lingo:</span>
-                    ${SOUND_LINGO.map(
-                      (item) => html`
+                    ${(() => {
+                      const flatItem = SOUND_LINGO[0];
+                      const pairs = [
+                        { label: '280 Hz', items: SOUND_LINGO.slice(1, 3) },
+                        { label: '1 kHz', items: SOUND_LINGO.slice(3, 5) },
+                        { label: '2.6 kHz', items: SOUND_LINGO.slice(5, 7) },
+                        { label: 'Highs', items: SOUND_LINGO.slice(7, 9) },
+                      ];
+                      return html`
                         <button
-                          key=${item.id}
                           type="button"
                           class="lingo-chip"
-                          aria-pressed=${String(lingoId === item.id)}
-                          title=${`${item.eqMove} — ${item.meaning}`}
-                          onClick=${() => handleLingoSelect(item)}
+                          aria-pressed=${String(lingoId === flatItem.id)}
+                          title=${`${flatItem.eqMove} — ${flatItem.meaning}`}
+                          onClick=${() => handleLingoSelect(flatItem)}
                         >
-                          ${item.word}
+                          ${flatItem.word}
                         </button>
-                      `
-                    )}
+                        ${pairs.map(
+                          (group) => html`
+                            <div key=${group.label} class="lingo-pair">
+                              <span class="lingo-pair-label">${group.label}</span>
+                              ${group.items.map(
+                                (item) => html`
+                                  <button
+                                    key=${item.id}
+                                    type="button"
+                                    class="lingo-chip"
+                                    aria-pressed=${String(lingoId === item.id)}
+                                    title=${`${item.eqMove} — ${item.meaning}`}
+                                    onClick=${() => handleLingoSelect(item)}
+                                  >
+                                    ${item.word}
+                                  </button>
+                                `
+                              )}
+                            </div>
+                          `
+                        )}
+                      `;
+                    })()}
                   </div>
                   ${activeLingo
                     ? html`
                         <div class="lingo-card">
                           <strong>${activeLingo.word}</strong>
+                          ${activeLingo.band ? html`<span class="lingo-band">${activeLingo.band}</span>` : null}
                           <span class="lingo-eq">${activeLingo.eqMove}</span>
                           <span>${activeLingo.meaning}</span>
                         </div>
@@ -1946,6 +2056,32 @@ export function ToneApp({ active }) {
                         </div>
 
                         <div class="proq-band-actions">
+                          <div class="gain-scale-box" title="Scale all Pro-Q 4 bell gains together (like Pro-Q 4 bottom-right Gain Scale)">
+                            <div class="gain-scale-head">
+                              <span>Gain Scale</span>
+                              <strong>${eqGainScale}%</strong>
+                            </div>
+                            <input
+                              type="range"
+                              min="0"
+                              max="150"
+                              step="5"
+                              value=${eqGainScale}
+                              aria-label="Pro-Q 4 Gain Scale percent"
+                              onInput=${(e) => {
+                                const next = Number(e.target.value);
+                                setBypass(false);
+                                eqGainScaleRef.current = next;
+                                setEqGainScale(next);
+                              }}
+                              onChange=${(e) => {
+                                const next = Number(e.target.value);
+                                setBypass(false);
+                                eqGainScaleRef.current = next;
+                                setEqGainScale(next);
+                              }}
+                            />
+                          </div>
                           <button
                             type="button"
                             class="btn-ghost solo-btn"
@@ -1963,7 +2099,7 @@ export function ToneApp({ active }) {
                             Reset Band
                           </button>
                           <span class="proq-action-hint">
-                            Solo isolates this band so you can hear what you’re cutting or boosting.
+                            Pull Gain Scale to ~50–60% to tame aggressive EQ curves smoothly.
                           </span>
                         </div>
                       </div>
@@ -1998,6 +2134,19 @@ export function ToneApp({ active }) {
                   >
                     Frequency Band (25% EQ)
                   </button>
+                  ${drillMode === 'rig'
+                    ? html`
+                        <button
+                          type="button"
+                          class="btn-ghost"
+                          aria-pressed=${String(drillHearDial)}
+                          title="Guided mode plays your dialed pickup & tone so you can A/B match against the target"
+                          onClick=${() => setDrillHearDial((v) => !v)}
+                        >
+                          ${drillHearDial ? 'Tier: Guided (Hear Dial)' : 'Tier: Blind (Pro)'}
+                        </button>
+                      `
+                    : null}
                   ${drillMode === 'freq'
                     ? html`
                         <button
@@ -2160,6 +2309,10 @@ export function ToneApp({ active }) {
                           onSelect=${(nextId) => {
                             if (rigResolved) return;
                             setRound((prev) => ({ ...prev, dialPickupId: nextId }));
+                            if (drillHearDial) {
+                              clearTimeout(dialStrumTimerRef.current);
+                              playDrillDial(nextId, round.dialTone);
+                            }
                           }}
                         />
                       </div>
@@ -2183,17 +2336,32 @@ export function ToneApp({ active }) {
                           onChange=${(nextTone) => {
                             if (rigResolved) return;
                             setRound((prev) => ({ ...prev, dialTone: nextTone }));
+                            if (drillHearDial) {
+                              clearTimeout(dialStrumTimerRef.current);
+                              dialStrumTimerRef.current = setTimeout(() => {
+                                playDrillDial(round.dialPickupId, nextTone);
+                              }, 160);
+                            }
                           }}
                         />
                         ${!rigResolved
                           ? html`
-                              <button
-                                type="button"
-                                class="btn-primary check-match-btn"
-                                onClick=${handleSubmitRigGuess}
-                              >
-                                Check Match ✓
-                              </button>
+                              <div class="ab-compare-btns">
+                                ${drillHearDial
+                                  ? html`
+                                      <button type="button" class="btn-ghost" onClick=${playDrillGuess}>
+                                        ▶ Hear Your Dial
+                                      </button>
+                                    `
+                                  : null}
+                                <button
+                                  type="button"
+                                  class="btn-primary check-match-btn"
+                                  onClick=${handleSubmitRigGuess}
+                                >
+                                  Check Match ✓
+                                </button>
+                              </div>
                             `
                           : html`
                               <div class="ab-compare-btns">
@@ -2211,16 +2379,32 @@ export function ToneApp({ active }) {
                     ${rigResolved
                       ? html`
                           <div class=${`drill-feedback ${rigCorrect ? 'correct' : 'wrong'}`}>
-                            <strong>
-                              ${rigCorrect
-                                ? 'Nailed it!'
-                                : `Target: ${round.pickup.label} · ${round.tone.label}`}
-                            </strong>
-                            ${' '}
-                            <span class="drill-compare-tags">
-                              Pickup ${rigPickupOk ? '✓' : `✗ (you dialed ${pickupById(round.dialPickupId).short})`}
-                              · Tone ${rigToneOk ? '✓' : `✗ (you dialed ${round.dialTone})`}
-                            </span>
+                            <div class="rig-diff-grid">
+                              <div class=${`rig-diff-row ${rigPickupOk ? 'ok' : 'miss'}`}>
+                                <span class="diff-icon">${rigPickupOk ? '✓' : '✗'}</span>
+                                <span class="diff-field">Pickup</span>
+                                ${rigPickupOk
+                                  ? html`<span class="diff-target">${round.pickup.label}</span>`
+                                  : html`
+                                      <span class="diff-yours">
+                                        ${pickupById(round.dialPickupId).short} · ${pickupById(round.dialPickupId).name}
+                                      </span>
+                                      <span class="diff-arrow">→</span>
+                                      <span class="diff-target">${round.pickup.label}</span>
+                                    `}
+                              </div>
+                              <div class=${`rig-diff-row ${rigToneOk ? 'ok' : 'miss'}`}>
+                                <span class="diff-icon">${rigToneOk ? '✓' : '✗'}</span>
+                                <span class="diff-field">Tone</span>
+                                ${rigToneOk
+                                  ? html`<span class="diff-target">${round.tone.label} (you dialed ${round.dialTone})</span>`
+                                  : html`
+                                      <span class="diff-yours">Tone ${round.dialTone}</span>
+                                      <span class="diff-arrow">→</span>
+                                      <span class="diff-target">${round.tone.label}</span>
+                                    `}
+                              </div>
+                            </div>
                             <div class="drill-anchor">
                               ${round.pickup.clue} ${round.tone.clue}
                               <strong> Songs in this zone:</strong> ${round.pickup.songs}.
