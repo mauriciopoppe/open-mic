@@ -1108,15 +1108,6 @@ export function SongRigsView({ StratVisual, onOpenInLab }) {
 
   return html`
     <div class="rigs-panel">
-      <!-- Baseline reminder banner -->
-      <div class="rigs-baseline-bar">
-        <span class="rigs-baseline-dot" aria-hidden="true"></span>
-        <span>
-          <strong>iPad Baseline (already set):</strong> iRig USB <code>6.5/10</code> (FX) · NAM XT
-          <code>Twin Reverb 5/5/5 · LEVEL 0 dB · IR OFF</code> — highlighted pedals show what shifts per song.
-        </span>
-      </div>
-
       <!-- Compact Song Dropdown + Active Song Detail -->
       <section class="card rigs-detail-card">
         <div class="rigs-picker-row">
@@ -1274,6 +1265,15 @@ export function SongRigsView({ StratVisual, onOpenInLab }) {
           </div>
         </div>
       </section>
+
+      <!-- Baseline reminder banner -->
+      <div class="rigs-baseline-bar">
+        <span class="rigs-baseline-dot" aria-hidden="true"></span>
+        <span>
+          <strong>iPad Baseline (already set):</strong> iRig USB <code>6.5/10</code> (FX) · NAM XT
+          <code>Twin Reverb 5/5/5 · LEVEL 0 dB · IR OFF</code> — highlighted pedals show what shifts per song.
+        </span>
+      </div>
     </div>
   `;
 }
