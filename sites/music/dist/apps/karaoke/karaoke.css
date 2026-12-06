@@ -103,17 +103,19 @@
     --song-panel-2: #242435;
   }
 
+  /* Passive status pill: borderless & flat */
   .song-status {
     display: inline-flex;
     align-items: center;
     gap: 6px;
     padding: 5px 10px;
     border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.07);
+    border: 1px solid transparent;
     color: var(--muted);
-    background: rgba(255, 255, 255, 0.03);
+    background: rgba(255, 255, 255, 0.05);
     font-size: 11px;
     white-space: nowrap;
+    cursor: default;
   }
 
   .song-status strong {
@@ -658,26 +660,30 @@
   .lyrics-format-badge {
     padding: 2px 6px;
     border-radius: 5px;
+    border: 1px solid transparent;
     background: rgba(242, 198, 110, 0.13);
     color: var(--gold);
     font: 700 9px ui-monospace, SFMono-Regular, Menlo, monospace;
     letter-spacing: 0.06em;
+    cursor: default;
   }
 
   .lyrics-sync-btn {
     padding: 4px 10px;
-    border: 1px solid rgba(242, 198, 110, 0.38);
+    border: 1px solid var(--ring-border);
     border-radius: 999px;
-    background: rgba(242, 198, 110, 0.14);
-    color: var(--gold);
+    background: rgba(255, 255, 255, 0.045);
+    color: var(--ink);
     font-size: 10.5px;
     font-weight: 700;
-    cursor: pointer;
-    transition: background 0.15s ease, transform 0.15s ease;
+    box-shadow: var(--elevation-subtle);
   }
 
   .lyrics-sync-btn:hover {
-    background: rgba(242, 198, 110, 0.24);
+    border-color: var(--accent-border);
+    background: var(--accent-tint);
+    color: var(--gold);
+    box-shadow: var(--elevation-raised);
   }
 
   .lyrics-sync-btn[hidden] {

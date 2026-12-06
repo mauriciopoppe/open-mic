@@ -18,6 +18,7 @@ import {
   pickupById,
   toneKnobToHz,
 } from './data.js';
+import { SongRigsView } from './rigs.js';
 
 const SCORE_STORAGE_KEY = 'music_tone_drill_score';
 const MIN_HZ = 30;
@@ -1686,6 +1687,14 @@ export function ToneApp({ active }) {
           <button
             type="button"
             role="tab"
+            aria-selected=${String(view === 'rigs')}
+            onClick=${() => setView('rigs')}
+          >
+            Song Rigs
+          </button>
+          <button
+            type="button"
+            role="tab"
             aria-selected=${String(view === 'drill')}
             onClick=${() => setView('drill')}
           >
@@ -1694,8 +1703,18 @@ export function ToneApp({ active }) {
         </div>
       </div>
 
-      ${view === 'lab'
+      ${view === 'rigs'
         ? html`
+            <${SongRigsView}
+              StratVisual=${HssStratVisual}
+              onOpenInLab=${(presetId) => {
+                setView('lab');
+                handleSongPreset(presetId);
+              }}
+            />
+          `
+        : view === 'lab'
+          ? html`
             <div class="tone-grid">
               <section class="card tone-panel">
                 <div class="transport-row">

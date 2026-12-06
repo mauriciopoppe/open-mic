@@ -199,20 +199,20 @@
     min-height: 44px;
     padding: 10px 15px;
     border-radius: 11px;
-    border: 1px solid rgba(255, 255, 255, 0.14);
+    border: 1px solid var(--ring-border);
     background: #20222d;
     color: #d0d0dc;
     font-size: 12px;
     font-weight: 700;
     white-space: nowrap;
-    transition: 0.15s ease;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    box-shadow: var(--elevation-subtle);
   }
 
   .metronome-btn:hover {
-    color: var(--ink);
-    border-color: rgba(255, 255, 255, 0.28);
-    background: #262936;
+    color: var(--gold);
+    border-color: var(--accent-border);
+    background: var(--accent-tint);
+    box-shadow: var(--elevation-raised);
   }
 
   .metronome-btn.active {
@@ -1078,21 +1078,21 @@
   .shift-reset-btn {
     padding: 5px 9px;
     border-radius: 7px;
-    border: 1px solid var(--line);
-    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--ring-border);
+    background: rgba(255, 255, 255, 0.045);
     color: var(--muted);
     font-size: 10px;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    cursor: pointer;
-    transition: 0.15s ease;
+    box-shadow: var(--elevation-subtle);
   }
 
   .shift-reset-btn:hover {
-    color: var(--ink);
-    border-color: rgba(255, 255, 255, 0.25);
-    background: rgba(255, 255, 255, 0.08);
+    color: var(--gold);
+    border-color: var(--accent-border);
+    background: var(--accent-tint);
+    box-shadow: var(--elevation-raised);
   }
 
   .shift-reset-btn.hidden {
