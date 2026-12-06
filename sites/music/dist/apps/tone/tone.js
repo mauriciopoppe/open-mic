@@ -904,7 +904,6 @@ export function ToneApp({ active }) {
   const [selectedBandKey, setSelectedBandKey] = useState('mud');
   const [soloActive, setSoloActive] = useState(false);
   const [songPresetId, setSongPresetId] = useState('');
-  const [presetsOpen, setPresetsOpen] = useState(false);
   const [lingoId, setLingoId] = useState('flat');
   const [bypass, setBypass] = useState(false);
   const [looping, setLooping] = useState(false);
@@ -1430,7 +1429,6 @@ export function ToneApp({ active }) {
     (nextId) => {
       setSongPresetId(nextId);
       setLingoId('');
-      setPresetsOpen(false);
       const preset = SONG_PRESETS.find((item) => item.id === nextId);
       if (!preset) return;
       setBypass(false);
@@ -1767,16 +1765,24 @@ export function ToneApp({ active }) {
                     >
                       ${bypass ? 'Dry (Bypassed)' : 'Dry A/B'}
                     </button>
-                    <button
-                      type="button"
-                      class="btn-ghost preset-drawer-toggle"
-                      aria-expanded=${String(presetsOpen)}
-                      onClick=${() => setPresetsOpen((v) => !v)}
+                    <label class="sr-only" for="toneSongPreset">Song preset</label>
+                    <select
+                      id="toneSongPreset"
+                      class=${`song-preset-select ${songPresetId ? 'active' : ''}`.trim()}
+                      aria-label="Song preset"
+                      value=${songPresetId}
+                      onChange=${(e) => handleSongPreset(e.currentTarget.value)}
                     >
-                      ${activeSongPreset
-                        ? `♫ ${activeSongPreset.title} · ${pickupById(activeSongPreset.pickupId).short} ▾`
-                        : `♫ Song Presets (${SONG_PRESETS.length}) ▾`}
-                    </button>
+                      <option value="">Song preset…</option>
+                      ${SONG_PRESETS.map((s) => {
+                        const p = pickupById(s.pickupId);
+                        return html`
+                          <option key=${s.id} value=${s.id}>
+                            ${s.title} — ${s.artist} (${p.short} · Tone ${s.toneKnob})
+                          </option>
+                        `;
+                      })}
+                    </select>
                   </div>
 
                   <${LogicMixerStrip}
@@ -1792,38 +1798,6 @@ export function ToneApp({ active }) {
                     }}
                   />
                 </div>
-
-                ${presetsOpen
-                  ? html`
-                      <div class="song-preset-grid" role="region" aria-label="Song tone presets">
-                        ${SONG_PRESETS.map((s) => {
-                          const p = pickupById(s.pickupId);
-                          return html`
-                            <button
-                              key=${s.id}
-                              type="button"
-                              class="song-preset-card"
-                              aria-pressed=${String(songPresetId === s.id)}
-                              onClick=${() => handleSongPreset(s.id)}
-                            >
-                              <div class="song-preset-head">
-                                <strong>${s.title}</strong>
-                                <span class="song-preset-artist">${s.artist}</span>
-                              </div>
-                              <div class="song-preset-badges">
-                                <span class="badge pickup">${p.short} · ${p.name}</span>
-                                <span class="badge tone">Tone ${s.toneKnob}</span>
-                                <span class="badge vibe">${s.vibe}</span>
-                              </div>
-                              ${s.pedals
-                                ? html`<div class="song-preset-pedals">${s.pedals}</div>`
-                                : null}
-                            </button>
-                          `;
-                        })}
-                      </div>
-                    `
-                  : null}
 
                 ${activeSongPreset
                   ? html`

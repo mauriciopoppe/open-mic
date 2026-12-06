@@ -173,65 +173,29 @@
     box-shadow: var(--elevation-subtle);
   }
 
-  .preset-drawer-toggle[aria-expanded="true"] {
-    border-color: var(--mint);
-    background: rgba(143, 224, 193, 0.14);
-    color: var(--mint);
-  }
-
-  .song-preset-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
-    gap: 8px;
-    padding: 12px;
-    border-radius: 14px;
-    background: rgba(12, 13, 20, 0.72);
-    border: 1px solid var(--line);
-  }
-
-  .song-preset-card {
-    display: grid;
-    gap: 7px;
-    text-align: left;
-    padding: 10px 11px;
-    border-radius: 11px;
+  .song-preset-select {
+    min-block-size: 34px;
+    padding: 6px 28px 6px 11px;
     border: 1px solid var(--ring-border);
-    background: rgba(255, 255, 255, 0.04);
+    border-radius: 11px;
+    background: #12131d;
     color: var(--ink);
-    box-shadow: var(--elevation-raised);
-  }
-
-  .song-preset-card:hover {
-    border-color: var(--accent-border);
-    background: var(--accent-tint);
-    box-shadow: var(--elevation-deep);
-  }
-
-  .song-preset-card[aria-pressed="true"] {
-    border-color: var(--mint);
-    background: rgba(143, 224, 193, 0.14);
-    box-shadow: var(--elevation-raised);
-  }
-
-  .song-preset-head {
-    display: grid;
-    gap: 1px;
-  }
-
-  .song-preset-head strong {
+    color-scheme: dark;
     font-size: 12px;
-    line-height: 1.25;
+    font-weight: 700;
+    box-shadow: var(--elevation-subtle);
+    cursor: pointer;
   }
 
-  .song-preset-artist {
-    font-size: 11px;
-    color: var(--muted);
+  .song-preset-select:hover {
+    border-color: var(--accent-border);
+    background: #191a26;
+    box-shadow: var(--elevation-raised);
   }
 
-  .song-preset-badges {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
+  .song-preset-select.active {
+    border-color: var(--mint);
+    color: var(--mint);
   }
 
   /* Passive informational tags: borderless, flat, default cursor */
@@ -1002,15 +966,6 @@
     width: 100%;
     accent-color: var(--gold);
     cursor: pointer;
-  }
-
-  .song-preset-pedals {
-    font-size: 10px;
-    color: var(--muted);
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    line-height: 1.35;
-    padding-top: 2px;
-    border-top: 1px solid rgba(255, 255, 255, 0.06);
   }
 
   .song-preset-note-pedals {

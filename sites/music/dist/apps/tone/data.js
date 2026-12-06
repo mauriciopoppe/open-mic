@@ -355,6 +355,18 @@ export const SONG_PRESETS = [
     pedals: 'Twin 5/5/5 · Comp 3–4 dB · Subtle Chorus · Warm Room 1.2 s',
     note: 'Warm neo-soul Neck · Tone 5.0 · 95% roll-off 3.0 kHz',
   },
+  {
+    id: 'au-cinema',
+    title: 'Au Cinema (13th Hour)',
+    artist: 'Lianne La Havas',
+    vibe: 'Warm / Woody',
+    pickupId: 'pos5',
+    toneKnob: 3.0,
+    eq: { hpfHz: 170, mudDb: -2, midHz: 580, midDb: 6.5, snapDb: -1, lpfHz: 3200 },
+    fx: { comp: 15, ensemble: 0, reverb: 8 },
+    pedals: 'Twin 5/5/5 · Light/OFF Comp · Mono (No Chorus) · Dry Room 0.8 s',
+    note: 'Dry mono Neck/Pos 2 · Tone 3.0 · +6.5 dB @ 580 Hz woody hollow-body hump',
+  },
 ];
 
 export const LANDMARKS = [
