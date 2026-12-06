@@ -1,4 +1,4 @@
-import { html, useMemo, useState } from 'htm/preact';
+import { html, useEffect, useMemo, useState } from 'htm/preact';
 import { readStorage, writeStorage } from '../../js/shared/storage.js';
 import { pickupById, toneKnobToHz } from './data.js';
 
@@ -1089,12 +1089,23 @@ function StaticToneDial({ toneDial, toneText }) {
   `;
 }
 
-export function SongRigsView({ StratVisual, onOpenInLab }) {
+export function SongRigsView({ StratVisual, selectedSongId, onSelectSong, onOpenInLab }) {
   const [songId, setSongId] = useState(() => {
+    if (selectedSongId && SONG_RIGS.some((s) => s.id === selectedSongId)) {
+      return selectedSongId;
+    }
     const saved = readStorage(RIG_STORAGE_KEY, '');
     return SONG_RIGS.some((s) => s.id === saved) ? saved : SONG_RIGS[0].id;
   });
   const [sceneIdx, setSceneIdx] = useState(0);
+
+  useEffect(() => {
+    if (selectedSongId && SONG_RIGS.some((s) => s.id === selectedSongId) && selectedSongId !== songId) {
+      setSongId(selectedSongId);
+      setSceneIdx(0);
+      writeStorage(RIG_STORAGE_KEY, selectedSongId);
+    }
+  }, [selectedSongId, songId]);
 
   const song = SONG_RIGS.find((s) => s.id === songId) || SONG_RIGS[0];
   const scene = song.scenes[Math.min(sceneIdx, song.scenes.length - 1)] || song.scenes[0];
@@ -1104,6 +1115,7 @@ export function SongRigsView({ StratVisual, onOpenInLab }) {
     setSongId(nextId);
     setSceneIdx(0);
     writeStorage(RIG_STORAGE_KEY, nextId);
+    onSelectSong?.(nextId);
   };
 
   return html`

@@ -29,14 +29,22 @@ function parseHashRoute(hashValue, savedParams) {
 
     if (app.paramPattern && hashValue.startsWith(`#${app.id}/`)) {
       const rawParam = hashValue.slice(app.id.length + 2);
-      if (app.paramPattern.test(rawParam)) {
+      const trimmedParam = rawParam.replace(/\/+$/, '');
+      if (app.paramPattern.test(trimmedParam)) {
         return {
           appId: app.id,
-          param: rawParam,
-          canonicalHash: buildAppHash(app, rawParam),
-          normalized: false,
+          param: trimmedParam,
+          canonicalHash: buildAppHash(app, trimmedParam),
+          normalized: rawParam !== trimmedParam,
         };
       }
+      const fallbackAppParam = savedParams[app.id] ?? app.defaultParam ?? null;
+      return {
+        appId: app.id,
+        param: fallbackAppParam,
+        canonicalHash: buildAppHash(app, fallbackAppParam),
+        normalized: true,
+      };
     }
   }
 

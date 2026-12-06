@@ -38,6 +38,8 @@ export const APPS = [
     id: 'tone',
     label: 'Tone',
     Component: ToneApp,
+    defaultParam: 'lab',
+    paramPattern: /^(lab|rigs|drill)(\/[a-z0-9-]+)?$/,
     defaultTitle: 'Tone',
   },
 ];

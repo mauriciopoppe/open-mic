@@ -892,19 +892,37 @@ function LogicMixerStrip({
   `;
 }
 
-export function ToneApp({ active }) {
-  const [view, setView] = useState('lab'); // 'lab' | 'drill'
+function parseToneParam(param) {
+  const [rawView = 'lab', sub = ''] = String(param || 'lab').split('/');
+  const view = rawView === 'rigs' || rawView === 'drill' ? rawView : 'lab';
+  return { view, sub };
+}
+
+export function ToneApp({ active, param, onNavigate, onTitleChange }) {
+  const initialRoute = useMemo(() => parseToneParam(param), []);
+  const initialPreset = useMemo(
+    () =>
+      initialRoute.view === 'lab' && initialRoute.sub
+        ? SONG_PRESETS.find((item) => item.id === initialRoute.sub) || null
+        : null,
+    [initialRoute]
+  );
+
+  const [view, setView] = useState(initialRoute.view); // 'lab' | 'rigs' | 'drill'
+  const [rigSongId, setRigSongId] = useState(
+    initialRoute.view === 'rigs' ? initialRoute.sub : ''
+  );
   const [playStyle, setPlayStyle] = useState('chord'); // 'chord' | 'groove' | 'lead'
-  const [pickupId, setPickupId] = useState('pos4');
-  const [toneKnob, setToneKnob] = useState(8);
+  const [pickupId, setPickupId] = useState(initialPreset ? initialPreset.pickupId : 'pos4');
+  const [toneKnob, setToneKnob] = useState(initialPreset ? initialPreset.toneKnob : 8);
   const [levelDbfs, setLevelDbfs] = useState(-12);
   const [muted, setMuted] = useState(false);
-  const [eq, setEq] = useState(DEFAULT_EQ);
+  const [eq, setEq] = useState(initialPreset ? initialPreset.eq : DEFAULT_EQ);
   const [eqGainScale, setEqGainScale] = useState(100);
   const [selectedBandKey, setSelectedBandKey] = useState('mud');
   const [soloActive, setSoloActive] = useState(false);
-  const [songPresetId, setSongPresetId] = useState('');
-  const [lingoId, setLingoId] = useState('flat');
+  const [songPresetId, setSongPresetId] = useState(initialPreset ? initialPreset.id : '');
+  const [lingoId, setLingoId] = useState(initialPreset ? '' : 'flat');
   const [bypass, setBypass] = useState(false);
   const [looping, setLooping] = useState(false);
 
@@ -1425,10 +1443,51 @@ export function ToneApp({ active }) {
     [findNearestBand, resetBand]
   );
 
+  // Sync Tone sub-route from URL hash (e.g. #tone/lab/<song>, #tone/rigs/<song>, #tone/drill)
+  useEffect(() => {
+    const { view: nextView, sub } = parseToneParam(param);
+    setView(nextView);
+    if (nextView === 'lab') {
+      const preset = sub ? SONG_PRESETS.find((item) => item.id === sub) || null : null;
+      setSongPresetId(preset ? preset.id : '');
+      if (preset) {
+        setLingoId('');
+        setBypass(false);
+        setPickupId(preset.pickupId);
+        setToneKnob(preset.toneKnob);
+        setEq(preset.eq);
+        setEqGainScale(100);
+      }
+    } else if (nextView === 'rigs' && sub) {
+      setRigSongId(sub);
+    }
+  }, [param]);
+
+  useEffect(() => {
+    if (!onTitleChange) return;
+    const suffix = view === 'rigs' ? 'Song Rigs' : view === 'drill' ? 'Ear Drill' : 'Lab';
+    onTitleChange(`Tone · ${suffix}`);
+  }, [onTitleChange, view]);
+
+  const navigateView = useCallback(
+    (nextView) => {
+      setView(nextView);
+      if (nextView === 'lab') {
+        onNavigate?.(songPresetId ? `lab/${songPresetId}` : 'lab');
+      } else if (nextView === 'rigs') {
+        onNavigate?.(rigSongId ? `rigs/${rigSongId}` : 'rigs');
+      } else {
+        onNavigate?.('drill');
+      }
+    },
+    [onNavigate, rigSongId, songPresetId]
+  );
+
   const handleSongPreset = useCallback(
     (nextId) => {
       setSongPresetId(nextId);
       setLingoId('');
+      onNavigate?.(nextId ? `lab/${nextId}` : 'lab');
       const preset = SONG_PRESETS.find((item) => item.id === nextId);
       if (!preset) return;
       setBypass(false);
@@ -1449,7 +1508,7 @@ export function ToneApp({ active }) {
         playStyleRef.current
       );
     },
-    [levelDbfs, muted, triggerStrum]
+    [levelDbfs, muted, onNavigate, triggerStrum]
   );
 
   const handleLingoSelect = useCallback(
@@ -1678,7 +1737,7 @@ export function ToneApp({ active }) {
             type="button"
             role="tab"
             aria-selected=${String(view === 'lab')}
-            onClick=${() => setView('lab')}
+            onClick=${() => navigateView('lab')}
           >
             Lab
           </button>
@@ -1686,7 +1745,7 @@ export function ToneApp({ active }) {
             type="button"
             role="tab"
             aria-selected=${String(view === 'rigs')}
-            onClick=${() => setView('rigs')}
+            onClick=${() => navigateView('rigs')}
           >
             Song Rigs
           </button>
@@ -1694,7 +1753,7 @@ export function ToneApp({ active }) {
             type="button"
             role="tab"
             aria-selected=${String(view === 'drill')}
-            onClick=${() => setView('drill')}
+            onClick=${() => navigateView('drill')}
           >
             Ear Drill
           </button>
@@ -1705,6 +1764,11 @@ export function ToneApp({ active }) {
         ? html`
             <${SongRigsView}
               StratVisual=${HssStratVisual}
+              selectedSongId=${rigSongId}
+              onSelectSong=${(nextId) => {
+                setRigSongId(nextId);
+                onNavigate?.(`rigs/${nextId}`);
+              }}
               onOpenInLab=${(presetId) => {
                 setView('lab');
                 handleSongPreset(presetId);
