@@ -36,7 +36,7 @@ The default workspace contract is:
 - `workspace/models/`: local model and impulse-response assets.
 
 Everything under `workspace/` is ignored by Git. Never place credentials,
-Drive IDs, private recordings, or generated media in tracked source files.
+private recordings, or generated media in tracked source files.
 
 Run the tests with the standard library test runner:
 
@@ -70,14 +70,7 @@ open-mic separate --video <youtube-video-url>
 The script produces stereo MP3 stems at 192 kbps by default. Pass
 `--mp3-bitrate <kbps>` when a different size/quality tradeoff is needed.
 
-### 2. Upload Stems to Google Drive (connected uploader)
-The normal iPad workflow uploads every Demucs stem and mutes tracks in Logic Pro:
-Use the connected Google Drive uploader to send every file from:
-`workspace/stems/htdemucs_6s/<song_title>/` to the private upload folder. Keep the
-folder URL and ID out of version control; provide the destination to the
-connected uploader at upload time.
-
-### 3. Optional: Replacing a Stem with a Custom Recording
+### 2. Optional: Replacing a Stem with a Custom Recording
 When swapping a stem (like `guitar.mp3`) with an external recording (e.g. recorded over the track):
 - **Alignment / Offset**: If the recording contains lead-in silence/pre-roll, trim the offset using `--offset <seconds>` (or `-ss <offset_seconds>` in ffmpeg) or align via cross-correlation onset analysis.
 - **Volume Adjustment**: Custom recordings are often lower in level (e.g. -20 dB peak) compared to mastered stems. Increase volume via `--gain-db <dB>` (e.g., +8 dB) to match or sit above the mix.
@@ -92,13 +85,13 @@ open-mic mix \
   --output "/path/to/output.wav"
 ```
 
-### 4. Pitch Modification
+### 3. Pitch Modification
 To change pitch by N semitones (e.g. down 1 semitone):
 ```bash
 rubberband -p -1 "input.mp3" "output_m1.mp3"
 ```
 
-### 5. Audio-to-MIDI Transcription (`open-mic midi transcribe`)
+### 4. Audio-to-MIDI Transcription (`open-mic midi transcribe`)
 Converts audio stems and custom recordings to high-quality MIDI files using Spotify's Basic Pitch and PrettyMIDI:
 - **Per-stem acoustic filters**: Low/high frequency limits tailored to each instrument's physical range (e.g. Bass 35–350Hz, Vocals 100–1100Hz).
 - **Tempo sync**: Automatic BPM detection from drums (`107.67 BPM` for *Meet Me in Amsterdam*) so the MIDI snaps to DAW musical measure grids.
@@ -114,7 +107,7 @@ open-mic midi transcribe \
 Outputs:
 - Individual stem files: `Main Guitar.mid`, `Bass.mid`, `Piano.mid`, `Vocals.mid`, `Other.mid`.
 
-### 6. MIDI Preparation (`open-mic midi prepare`)
+### 5. MIDI Preparation (`open-mic midi prepare`)
 Align, tempo-stretch, and optionally quantize an existing MIDI file. At least
 one of `--audio` or `--bpm` is required; `--grid` requires `--bpm`.
 Alignment runs before tempo/grid preparation when both are requested.
@@ -126,7 +119,7 @@ open-mic midi prepare input.mid output.mid \
   --report "workspace/midi/<song>-alignment.csv"
 ```
 
-### 7. Solo Piano Arrangement (`open-mic arrange piano`)
+### 6. Solo Piano Arrangement (`open-mic arrange piano`)
 Synthesizes a cohesive solo piano piece from the stem MIDI tracks:
 - **Left Hand**: Bassline root notes and rhythmic pulses (Octaves 1–2, solid dynamics).
 - **Right Hand Chords**: Harmonic pad and chord voicings from piano & guitar (Octaves 3–4, gentle accompaniment dynamics).
@@ -275,25 +268,6 @@ localhost:
 # Tone Lab: http://127.0.0.1:8000/sites/music/dist/#tone
 ```
 
-#### Cloudflare Workers Static Assets Deployment
+## Maintainer Overrides
 
-`sites/music/wrangler.jsonc` (`music` -> `music.apps.mauriciopoppe.com`) is
-configured to serve `./dist` via Cloudflare Workers Static Assets (no Worker JS
-entrypoint, so static asset traffic is unmetered).
-
-Use the ambient `CLOUDFLARE_API_TOKEN` environment variable (or authenticate
-locally once with `npx --yes wrangler@latest login`), validate before
-publishing, and deploy from the repository root only when explicitly requested:
-
-```bash
-open-mic karaoke validate-site --site-dir sites/music/dist
-npx --yes wrangler@latest deploy --cwd sites/music
-```
-
-## Private Context & Secrets
-
-Because this repository is open source, **never** commit Drive IDs, tokens, account IDs, or private folder URLs to tracked files. Private operational context and credentials resolve in this order:
-
-1. **Ambient environment credential (primary in cloud VMs)**: `CLOUDFLARE_API_TOKEN` is pre-injected into the shell environment so `wrangler` works directly without downloading `.env` files. Never print or log its value.
-2. **Local gitignored override (optional)**: `workspace/AGENTS.local.md` or `.env.local` (both `workspace/` and `.env.*` are ignored by Git).
-3. **Private Google Drive `self/` directory**: When `gdrive` is connected, read `self/index.md` and `self/agents/sites/open-mic.md` for private operational pointers (and `self/wiki/GUITAR_IPAD_WORKFLOW.md` for personal rig/song dial-in notes). Only if `CLOUDFLARE_API_TOKEN` is unset in the environment, hydrate `self/secrets/personal-sites.env` to an ephemeral `0600` temp file, source it silently, and delete the temp file immediately.
+Keep fork-specific deployment, cloud storage, and private rig instructions out of version control in `workspace/AGENTS.local.md` (gitignored) or in a connected private runbook (`self/agents/sites/open-mic.md`).
