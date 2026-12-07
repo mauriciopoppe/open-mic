@@ -235,7 +235,7 @@ organized around a generic shell and self-contained per-app folders:
   and toggled via `hidden` so YouTube and Web Audio media elements are preserved
   across tab switches.
 - `apps.js`: Declarative registry of mounted music apps (`voice`, `karaoke`,
-  `guitar`) and hash-building helpers.
+  `guitar`, `tone`) and hash-building helpers.
 - `shared/music-theory.js`: Shared pitch-class names (`NOTE_NAMES`) and `noteName()`.
 - `shared/storage.js`: Safe `localStorage` string/JSON helpers.
 - `shared/dom.js`: Shared DOM helpers (`setDomText`).
@@ -256,9 +256,10 @@ organized around a generic shell and self-contained per-app folders:
   sampler + Karplus-Strong fallback, explicit Lesson practice disclosure +
   start/stop controls, Curriculum expand/collapse, and `localStorage`
   persistence (`guitar-room-complete`, `guitar-room-hide-circles`).
-- `tone/` (`tone.js`, `data.js`, `audio.js`, `tone.css`): `<ToneApp />`
+- `tone/` (`tone.js`, `rigs.js`, `data.js`, `audio.js`, `tone.css`): `<ToneApp />`
   zero-asset Web Audio HSS Strat tone lab + 5-band Pro-Q 4 live FFT/EQ canvas,
-  dBFS level meter, and blind pickup/tone + frequency ear drills (`#tone`).
+  dBFS level meter, Song Rigs pedalboard dial-ins, and blind pickup/tone +
+  frequency ear drills (`#tone`, `#tone/rigs`, `#tone/drill`).
 
 #### Local Preview
 
@@ -271,6 +272,7 @@ localhost:
 # Voice:    http://127.0.0.1:8000/sites/music/dist/#voice
 # Song Lab: http://127.0.0.1:8000/sites/music/dist/#karaoke/japanese-denim
 # Guitar:   http://127.0.0.1:8000/sites/music/dist/#guitar/1.1
+# Tone Lab: http://127.0.0.1:8000/sites/music/dist/#tone
 ```
 
 #### Cloudflare Workers Static Assets Deployment
@@ -279,8 +281,8 @@ localhost:
 configured to serve `./dist` via Cloudflare Workers Static Assets (no Worker JS
 entrypoint, so static asset traffic is unmetered).
 
-Authenticate once with `npx --yes wrangler@latest login` (or load
-`CLOUDFLARE_API_TOKEN` from your private secrets—see below), validate before
+Use the ambient `CLOUDFLARE_API_TOKEN` environment variable (or authenticate
+locally once with `npx --yes wrangler@latest login`), validate before
 publishing, and deploy from the repository root only when explicitly requested:
 
 ```bash
@@ -290,7 +292,8 @@ npx --yes wrangler@latest deploy --cwd sites/music
 
 ## Private Context & Secrets
 
-Because this repository is open source, **never** commit Drive IDs, tokens, account IDs, or private folder URLs to tracked files. Keep private deployment instructions and credentials in one of two places:
+Because this repository is open source, **never** commit Drive IDs, tokens, account IDs, or private folder URLs to tracked files. Private operational context and credentials resolve in this order:
 
-1. **Local gitignored override (optional)**: `workspace/AGENTS.local.md` or `.env.local` (both `workspace/` and `.env.*` are ignored by Git).
-2. **Private Google Drive `self` folder (for fresh cloud environments)**: If no local secrets exist and the `gdrive` CLI is connected, search Drive for `open-mic-private.md` (in `self/source/agent-context/`) and `personal-sites.env` (in `self/secrets/`). Download secrets only to gitignored `workspace/secrets/` or `/tmp/` at execution time, source them in-shell, and never print or commit their values.
+1. **Ambient environment credential (primary in cloud VMs)**: `CLOUDFLARE_API_TOKEN` is pre-injected into the shell environment so `wrangler` works directly without downloading `.env` files. Never print or log its value.
+2. **Local gitignored override (optional)**: `workspace/AGENTS.local.md` or `.env.local` (both `workspace/` and `.env.*` are ignored by Git).
+3. **Private Google Drive `self/` directory**: When `gdrive` is connected, read `self/index.md` and `self/agents/sites/open-mic.md` for private operational pointers (and `self/wiki/GUITAR_IPAD_WORKFLOW.md` for personal rig/song dial-in notes). Only if `CLOUDFLARE_API_TOKEN` is unset in the environment, hydrate `self/secrets/personal-sites.env` to an ephemeral `0600` temp file, source it silently, and delete the temp file immediately.
