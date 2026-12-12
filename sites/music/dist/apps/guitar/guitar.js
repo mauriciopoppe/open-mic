@@ -19,6 +19,7 @@ import {
   degreeMap,
   foundationHelp,
   isFoundationLesson,
+  lessonFretQuizzes,
   lessonQuestionBanks,
   notes,
   phases,
@@ -33,7 +34,6 @@ const IDLE_PRACTICE_INTRO =
   'Press Start practicing to quiz yourself using material from the current story step.';
 
 const LABEL_START_INDEX = allLessons.findIndex((item) => item.id === '1.6');
-const CAGED_START_INDEX = allLessons.findIndex((item) => item.id === '2.2');
 const KEY_START_INDEX = allLessons.findIndex((item) => item.id === '3.1');
 const TRAINER_START_INDEX = allLessons.findIndex((item) => item.id === '4.1');
 
@@ -43,15 +43,6 @@ const LABEL_MODES = [
   { name: 'Fingers', help: 'Suggested fretting-hand fingers' },
 ];
 
-const BOX_OPTIONS = ['All', 'Box 1', 'Box 2', 'Box 3', 'Box 4', 'Box 5'];
-const BOX_RANGES = [
-  [0, 15],
-  [0, 4],
-  [3, 7],
-  [6, 10],
-  [9, 13],
-  [12, 15],
-];
 const FRET_NUMBERS = Array.from({ length: 15 }, (_, index) => index + 1);
 const DOTMARK_FRETS = [3, 5, 7, 9, 12, 15];
 
@@ -62,6 +53,7 @@ const SUPPORTS_INVOKER_COMMANDS =
 const INITIAL_QUIZ_STATE = {
   active: false,
   kind: null,
+  anchor: null,
   target: null,
   answer: null,
   answered: false,
@@ -176,29 +168,40 @@ function buildQuizPositions(lesson, exIndex, keyPc) {
 }
 
 function pickNextQuestion(bagState, lesson, exIndex, keyPc) {
-  if (lesson.id === '1.5') {
-    const candidates = [
-      { string: 2, fret: 5 },
-      { string: 3, fret: 5 },
-      { string: 4, fret: 8 },
-      { string: 5, fret: 8 },
-    ].map((pair) => {
-      const midi = tuning[pair.string] + pair.fret;
+  const fretQuiz = lessonFretQuizzes[lesson.id];
+  if (fretQuiz?.length) {
+    const candidates = fretQuiz.map((item) => {
+      const [anchorString, anchorFret] = item.anchor;
+      const [targetString, targetFret] = item.target;
+      const anchorMidi = tuning[anchorString] + anchorFret;
+      const targetMidi = tuning[targetString] + targetFret;
       return {
         kind: 'name',
-        intro: 'Octave shapes: recognize the repeated note by ear.',
-        prompt: `Find the note you hear on the ${stringNames[pair.string]} string.`,
-        hint: 'Listen for the octave, then locate that exact pitch. Space reveals the answer.',
-        target: { string: pair.string, fret: pair.fret, midi, pc: midi % 12 },
-        answer: `${notes[midi % 12]} on the ${stringNames[pair.string]} string, fret ${pair.fret}.`,
+        intro: 'Interactive fretboard drill: start from the glowing anchor note and click the target fret.',
+        prompt: item.prompt,
+        hint: `${item.hint} Press R to replay or Space to reveal.`,
+        anchor: {
+          string: anchorString,
+          fret: anchorFret,
+          midi: anchorMidi,
+          pc: anchorMidi % 12,
+        },
+        target: {
+          string: targetString,
+          fret: targetFret,
+          midi: targetMidi,
+          pc: targetMidi % 12,
+        },
+        answer: item.answer,
       };
     });
 
     return drawBalanced(
       bagState,
       candidates,
-      `${lesson.id}|${exIndex}|octaves`,
-      (q) => `${lesson.id}|${q.kind}|${q.target.string}|${q.target.fret}`
+      `${lesson.id}|fret-quiz`,
+      (q) =>
+        `${lesson.id}|${q.anchor.string}:${q.anchor.fret}->${q.target.string}:${q.target.fret}`
     );
   }
 
@@ -209,6 +212,7 @@ function pickNextQuestion(bagState, lesson, exIndex, keyPc) {
       intro: `${topic[0].toUpperCase() + topic.slice(1)} questions for this lesson.`,
       prompt,
       hint: `Think in terms of this lesson’s ${topic}. Space reveals the answer.`,
+      anchor: null,
       target: null,
       answer,
     }));
@@ -235,14 +239,28 @@ function pickNextQuestion(bagState, lesson, exIndex, keyPc) {
     intro: 'Every fretboard question trains your ear: listen, then find the exact pitch.',
     prompt: `Which fret makes the note you hear on the ${stringNames[target.string]} string?`,
     hint: 'Click the matching fret. The note plays automatically; press R to replay.',
+    anchor: null,
     target,
     answer: `${notes[target.pc]} on the ${stringNames[target.string]} string, fret ${target.fret}.`,
   };
 }
 
-function buildFretboardModel({ lesson, exIndex, keyPc, boxValue, labelIndex }) {
+function transposeStepNotes(stepNotes, rawShift) {
+  if (!rawShift) return stepNotes;
+  const frets = stepNotes.map(([, fret]) => fret);
+  const minFret = Math.min(...frets);
+  const maxFret = Math.max(...frets);
+  let delta = rawShift;
+  if (maxFret + delta > 15 && minFret + delta - 12 >= 0) {
+    delta -= 12;
+  }
+  return stepNotes
+    .map(([string, fret, finger]) => [string, fret + delta, finger])
+    .filter(([, fret]) => fret >= 0 && fret <= 15);
+}
+
+function buildFretboardModel({ lesson, exIndex, stepIndex, keyPc, labelIndex }) {
   const exercise = lesson.exercises[exIndex];
-  const foundation = isFoundationLesson(lesson.id);
 
   const openNotes = Array.from({ length: 6 }, (_, string) => {
     const y = 90 - string * 16;
@@ -260,35 +278,33 @@ function buildFretboardModel({ lesson, exIndex, keyPc, boxValue, labelIndex }) {
     };
   });
 
-  const shift = (keyPc - defaultKey(lesson.id) + 12) % 12;
-  const boxIndex = boxValue === 'All' ? 0 : Number(boxValue.slice(-1));
-  const range = BOX_RANGES[boxIndex];
+  const rawShift = exercise.transposable ? (keyPc - defaultKey(lesson.id) + 12) % 12 : 0;
+  const resolvedSteps = (exercise.steps || []).map((step) => ({
+    ...step,
+    notes: transposeStepNotes(step.notes, rawShift),
+  }));
 
-  const baseFrets = [
-    ...new Set(
-      exercise.frets
-        .map((fret) => (fret + shift) % 12)
-        .map((fret) => (fret === 0 && shift ? 12 : fret))
-        .filter((fret) => fret > 0 && fret >= range[0] && fret <= range[1])
-    ),
-  ];
+  const safeStepIndex = Math.max(0, Math.min(stepIndex, Math.max(0, resolvedSteps.length - 1)));
+  const visibleSteps =
+    exercise.displayMode === 'step' && resolvedSteps.length
+      ? [resolvedSteps[safeStepIndex]]
+      : resolvedSteps;
 
+  const seen = new Set();
   const theoryNotes = [];
-  baseFrets.forEach((fret, idx) => {
-    for (let string = 0; string < 6; string++) {
-      if (!exercise.strings.includes(string)) continue;
+  for (const step of visibleSteps) {
+    for (const entry of step.notes) {
+      const [string, fret, finger] = entry;
+      if (fret <= 0 || fret > 15) continue;
+      const coord = `${string}:${fret}`;
+      if (seen.has(coord)) continue;
+      seen.add(coord);
+
       const pc = (tuning[string] + fret) % 12;
       const rel = (pc - keyPc + 12) % 12;
-      if (![0, 2, 3, 4, 5, 7, 9, 10, 11].includes(rel)) continue;
-      if (idx > 3 && string % 2 && !foundation) continue;
-
-      const type = foundation
-        ? 'root'
-        : rel === 0
-          ? 'root'
-          : [3, 4, 7, 10, 11].includes(rel)
-            ? 'chord'
-            : 'scale';
+      const type =
+        step.role ||
+        (rel === 0 ? 'root' : [3, 4, 7, 10, 11].includes(rel) ? 'chord' : 'scale');
 
       theoryNotes.push({
         id: `theory:${string}:${fret}`,
@@ -298,26 +314,30 @@ function buildFretboardModel({ lesson, exIndex, keyPc, boxValue, labelIndex }) {
         type,
         x: ((fret - 0.5) / 15) * 100,
         y: 90 - string * 16,
-        label: [degreeMap[rel], notes[pc], String([1, 2, 3, 4][idx % 4])][labelIndex],
-        title: `String ${6 - string}, fret ${fret}: ${notes[pc]}`,
+        label: [degreeMap[rel], notes[pc], finger || '-'][labelIndex],
+        title: `String ${6 - string}, fret ${fret}: ${notes[pc]} (${degreeMap[rel]})`,
       });
     }
-  });
-
-  let playableNotes;
-  if (foundation) {
-    playableNotes =
-      lesson.id === '1.1'
-        ? openNotes
-        : [
-            ...openNotes.filter((note) => exercise.strings.includes(note.string)),
-            ...theoryNotes.filter((note) => note.type === 'root'),
-          ];
-  } else {
-    playableNotes = [...openNotes, ...theoryNotes];
   }
 
-  return { openNotes, theoryNotes, playableNotes };
+  const playableSteps = resolvedSteps.map((step, idx) => ({
+    stepIndex: idx,
+    label: step.label || '',
+    arpeggiate: Boolean(step.arpeggiate),
+    notes: step.notes.map(([string, fret]) => ({
+      id: fret === 0 ? `open:${string}` : `theory:${string}:${fret}`,
+      string,
+      fret,
+      midi: tuning[string] + fret,
+    })),
+  }));
+
+  return {
+    openNotes,
+    theoryNotes,
+    playableNotes: playableSteps.flatMap((s) => s.notes),
+    playableSteps,
+  };
 }
 
 function PageHeader() {
@@ -333,7 +353,8 @@ function Fretboard({
   model,
   circlesHidden,
   pressedCoord,
-  flashedNoteId,
+  flashedNoteIds,
+  anchorIndicator,
   answerIndicator,
   onPlayFret,
 }) {
@@ -358,7 +379,7 @@ function Fretboard({
               type="button"
               tabIndex=${-1}
               class="note open-note ${pressedCoord === `${openNote.string}:0` ? 'pressed' : ''} ${
-                flashedNoteId === openNote.id ? 'flash' : ''
+                flashedNoteIds.has(openNote.id) ? 'flash' : ''
               }"
               data-fret="0"
               data-string=${openNote.string}
@@ -412,7 +433,7 @@ function Fretboard({
               tabIndex=${-1}
               class="note theory-note ${item.type} ${
                 pressedCoord === `${item.string}:${item.fret}` ? 'pressed' : ''
-              } ${flashedNoteId === item.id ? 'flash' : ''}"
+              } ${flashedNoteIds.has(item.id) ? 'flash' : ''}"
               data-fret=${item.fret}
               data-string=${item.string}
               style="left:${item.x}%;top:${item.y}%"
@@ -424,6 +445,24 @@ function Fretboard({
             </button>
           `
         )}
+
+        ${anchorIndicator
+          ? html`
+              <i
+                class="note anchor-indicator"
+                style="left:${
+                  anchorIndicator.fret === 0
+                    ? '-30px'
+                    : `${((anchorIndicator.fret - 0.5) / 15) * 100}%`
+                };top:${90 - anchorIndicator.string * 16}%"
+                title="Starting note: ${notes[anchorIndicator.pc]}, ${
+                  stringNames[anchorIndicator.string]
+                }, fret ${anchorIndicator.fret}"
+              >
+                ${notes[anchorIndicator.pc]}
+              </i>
+            `
+          : null}
 
         ${answerIndicator
           ? html`
@@ -699,14 +738,16 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
 
   const [lessonId, setLessonId] = useState(initialLesson.id);
   const [exIndex, setExIndex] = useState(0);
+  const [stepIndex, setStepIndex] = useState(0);
   const [bpm, setBpm] = useState(initialLesson.exercises[0].bpm);
   const [keyPc, setKeyPc] = useState(() => defaultKey(initialLesson.id));
-  const [boxValue, setBoxValue] = useState('All');
-  const [labelIndex, setLabelIndex] = useState(1);
+  const [labelIndex, setLabelIndex] = useState(() =>
+    initialLesson.exercises[0].defaultLabel ?? 1
+  );
   const [clickMode, setClickMode] = useState('standard');
   const [playing, setPlaying] = useState(false);
   const [transportPos, setTransportPos] = useState({ bar: 1, beat: 0 });
-  const [flashedNoteId, setFlashedNoteId] = useState(null);
+  const [flashedNoteIds, setFlashedNoteIds] = useState(() => new Set());
   const [pressedCoord, setPressedCoord] = useState(null);
   const [circlesHidden, setCirclesHidden] = useState(() => loadCirclesHidden());
   const [completionMap, setCompletionMap] = useState(() => saveCompletionMap(loadCompletionMap()));
@@ -729,11 +770,12 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
   const foundation = isFoundationLesson(lesson.id);
 
   const fretboardModel = useMemo(
-    () => buildFretboardModel({ lesson, exIndex, keyPc, boxValue, labelIndex }),
-    [lesson, exIndex, keyPc, boxValue, labelIndex]
+    () => buildFretboardModel({ lesson, exIndex, stepIndex, keyPc, labelIndex }),
+    [lesson, exIndex, stepIndex, keyPc, labelIndex]
   );
 
   const pressedTimerRef = useRef(null);
+  const arpeggioTimersRef = useRef([]);
   const quizAudioTimerRef = useRef(null);
   const quizAdvanceTimerRef = useRef(null);
   const quizBagRef = useRef({ bag: null, scope: null, lastSignature: '' });
@@ -742,6 +784,38 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
   const playNote = useCallback((midi) => {
     pluck(midi, 2.2, setSampleStatus);
   }, []);
+
+  const clearArpeggioTimers = useCallback(() => {
+    for (const t of arpeggioTimersRef.current) clearTimeout(t);
+    arpeggioTimersRef.current = [];
+  }, []);
+
+  const playStepAudio = useCallback(
+    (stepObj) => {
+      clearArpeggioTimers();
+      if (!stepObj?.notes?.length) return;
+      if (stepObj.arpeggiate) {
+        stepObj.notes.forEach((n, idx) => {
+          const t = setTimeout(() => {
+            setFlashedNoteIds(new Set([n.id]));
+            playNote(n.midi);
+          }, idx * 140);
+          arpeggioTimersRef.current.push(t);
+        });
+      } else {
+        setFlashedNoteIds(new Set(stepObj.notes.map((n) => n.id)));
+        stepObj.notes.forEach((n, idx) => {
+          if (idx === 0) {
+            playNote(n.midi);
+          } else {
+            const t = setTimeout(() => playNote(n.midi), idx * 28);
+            arpeggioTimersRef.current.push(t);
+          }
+        });
+      }
+    },
+    [clearArpeggioTimers, playNote]
+  );
 
   const clearQuizTimers = useCallback(() => {
     clearTimeout(quizAudioTimerRef.current);
@@ -755,15 +829,17 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
   }, [clearQuizTimers]);
 
   const stopPlayback = useCallback(() => {
+    clearArpeggioTimers();
     setPlaying(false);
-    setFlashedNoteId(null);
-  }, []);
+    setFlashedNoteIds(new Set());
+  }, [clearArpeggioTimers]);
 
   const resetTransport = useCallback(() => {
+    clearArpeggioTimers();
     transportRunRef.current = { beat: 0, step: 0, loops: 0 };
     setTransportPos({ bar: 1, beat: 0 });
-    setFlashedNoteId(null);
-  }, []);
+    setFlashedNoteIds(new Set());
+  }, [clearArpeggioTimers]);
 
   const setLessonComplete = useCallback((targetId, done) => {
     setCompletionMap((prev) => {
@@ -783,8 +859,12 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
       resetPractice();
       setLessonId(nextLesson.id);
       setExIndex(0);
+      setStepIndex(0);
       setBpm(nextLesson.exercises[0].bpm);
       setKeyPc(defaultKey(nextLesson.id));
+      if (nextLesson.exercises[0].defaultLabel !== undefined) {
+        setLabelIndex(nextLesson.exercises[0].defaultLabel);
+      }
       setOpenPhases((prev) =>
         prev.includes(nextLesson.phaseIndex) ? prev : [...prev, nextLesson.phaseIndex]
       );
@@ -802,9 +882,27 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
       resetTransport();
       resetPractice();
       setExIndex(nextIndex);
-      setBpm(lesson.exercises[nextIndex].bpm);
+      setStepIndex(0);
+      const nextEx = lesson.exercises[nextIndex];
+      setBpm(nextEx.bpm);
+      if (nextEx.defaultLabel !== undefined) {
+        setLabelIndex(nextEx.defaultLabel);
+      }
     },
     [lesson, resetPractice, resetTransport, stopPlayback]
+  );
+
+  const selectStep = useCallback(
+    (nextStepIdx) => {
+      stopPlayback();
+      resetTransport();
+      setStepIndex(nextStepIdx);
+      const stepObj = fretboardModel.playableSteps[nextStepIdx];
+      if (stepObj) {
+        playStepAudio(stepObj);
+      }
+    },
+    [fretboardModel.playableSteps, playStepAudio, resetTransport, stopPlayback]
   );
 
   const startNextQuestion = useCallback(
@@ -814,6 +912,7 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
       setQuiz({
         active: true,
         kind: picked.kind,
+        anchor: picked.anchor || null,
         target: picked.target,
         answer: picked.answer,
         answered: false,
@@ -824,7 +923,11 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
         feedback: '',
       });
 
-      if (picked.target) {
+      if (picked.anchor) {
+        quizAudioTimerRef.current = setTimeout(() => {
+          playNote(picked.anchor.midi);
+        }, 120);
+      } else if (picked.target) {
         quizAudioTimerRef.current = setTimeout(() => {
           playNote(picked.target.midi);
         }, 120);
@@ -864,7 +967,12 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
         feedback,
       }));
 
-      if (result === 'wrong' && currentQuiz.target) {
+      if (currentQuiz.anchor && currentQuiz.target) {
+        quizAudioTimerRef.current = setTimeout(() => {
+          playNote(currentQuiz.anchor.midi);
+          setTimeout(() => playNote(currentQuiz.target.midi), 35);
+        }, correct ? 60 : 180);
+      } else if (result === 'wrong' && currentQuiz.target) {
         quizAudioTimerRef.current = setTimeout(() => {
           playNote(currentQuiz.target.midi);
         }, 180);
@@ -911,17 +1019,23 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
   }, [playNote, quiz.active, quiz.target]);
 
   const replayCurrentNote = useCallback(() => {
-    if (quiz.active && quiz.target) {
+    if (!quiz.active) return;
+    if (quiz.anchor && quiz.answered && quiz.target) {
+      playNote(quiz.anchor.midi);
+      setTimeout(() => playNote(quiz.target.midi), 35);
+    } else if (quiz.anchor) {
+      playNote(quiz.anchor.midi);
+    } else if (quiz.target) {
       playNote(quiz.target.midi);
     }
-  }, [playNote, quiz.active, quiz.target]);
+  }, [playNote, quiz.active, quiz.anchor, quiz.answered, quiz.target]);
 
   const revealOrAdvance = useCallback(() => {
     if (!quiz.active) return;
     if (quiz.answered) {
       startNextQuestion();
     } else {
-      if (quiz.target) playNote(quiz.target.midi);
+      if (!quiz.anchor && quiz.target) playNote(quiz.target.midi);
       recordQuizResult(quiz, false, true);
     }
   }, [playNote, quiz, recordQuizResult, startNextQuestion]);
@@ -978,9 +1092,10 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
   useEffect(() => {
     return () => {
       clearTimeout(pressedTimerRef.current);
+      clearArpeggioTimers();
       clearQuizTimers();
     };
-  }, [clearQuizTimers]);
+  }, [clearArpeggioTimers, clearQuizTimers]);
 
   // Sync lesson selection from top-level hash router.
   useEffect(() => {
@@ -1030,6 +1145,7 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
   useEffect(() => {
     if (!playing) return undefined;
 
+    const steps = fretboardModel.playableSteps;
     const runStep = () => {
       const run = transportRunRef.current;
       const nextBeat = (run.beat % 4) + 1;
@@ -1050,19 +1166,32 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
         click(nextBeat === 1 || nextBeat === 2, setSampleStatus);
       }
 
-      if (fretboardModel.playableNotes.length > 0) {
-        const marker =
-          fretboardModel.playableNotes[run.step % fretboardModel.playableNotes.length];
-        setFlashedNoteId(marker.id);
-        playNote(marker.midi);
+      if (steps.length > 0) {
+        const currentStep = steps[run.step % steps.length];
+        if (exercise.steps?.length) {
+          setStepIndex(currentStep.stepIndex);
+        }
+        playStepAudio(currentStep);
       }
 
       run.step += 1;
     };
 
-    const timer = setTimeout(runStep, transportRunRef.current.step === 0 ? 0 : 60000 / bpm);
+    const prevStep =
+      steps.length > 0 && transportRunRef.current.step > 0
+        ? steps[(transportRunRef.current.step - 1) % steps.length]
+        : null;
+    const baseMs = 60000 / bpm;
+    const delayMs =
+      transportRunRef.current.step === 0
+        ? 0
+        : prevStep?.arpeggiate
+          ? Math.max(baseMs, prevStep.notes.length * 150 + 280)
+          : baseMs;
+
+    const timer = setTimeout(runStep, delayMs);
     return () => clearTimeout(timer);
-  }, [bpm, clickMode, fretboardModel.playableNotes, playNote, playing, transportPos]);
+  }, [bpm, clickMode, exercise.steps, fretboardModel.playableSteps, playStepAudio, playing, transportPos]);
 
   // Global keyboard shortcuts (H for circles; 0–9, Shift+0–5, R, Space during active practice).
   useEffect(() => {
@@ -1126,10 +1255,18 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
         ? 'Curriculum complete ✓'
         : 'Finish chapter ✓';
 
+  const anchorIndicator = quiz.active && quiz.anchor ? quiz.anchor : null;
   const answerIndicator =
     quiz.active && quiz.answered && quiz.target
       ? { target: quiz.target, result: quiz.result }
       : null;
+
+  const activeStepMeta =
+    exercise.steps?.length > 0
+      ? exercise.steps[Math.max(0, Math.min(stepIndex, exercise.steps.length - 1))]
+      : null;
+  const showStepStrip =
+    exercise.steps?.length > 1 && exercise.displayMode === 'step';
 
   return html`
     <section
@@ -1154,7 +1291,29 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
           </button>
         </div>
 
-        <div class="exercise-tabs" id="exerciseTabs"></div>
+        <div
+          class="exercise-tabs ${lesson.exercises.length > 1 ? 'visible' : ''}"
+          id="exerciseTabs"
+          role="tablist"
+          aria-label="Lesson exercises"
+        >
+          ${lesson.exercises.length > 1
+            ? lesson.exercises.map(
+                (item, idx) => html`
+                  <button
+                    key=${item.name}
+                    type="button"
+                    role="tab"
+                    aria-selected=${String(idx === exIndex)}
+                    class="exercise-tab ${idx === exIndex ? 'active' : ''}"
+                    onClick=${() => selectExercise(idx)}
+                  >
+                    ${idx + 1}. ${item.name}
+                  </button>
+                `
+              )
+            : null}
+        </div>
 
         <div class="now">
           <div>
@@ -1248,7 +1407,7 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
         </div>
 
         <div class="toolbar" id="toolbar" hidden=${foundation}>
-          <span class="toolbar-group" id="keyControls" hidden=${lessonIndex < KEY_START_INDEX}>
+          <span class="toolbar-group" id="keyControls" hidden=${!exercise.transposable}>
             <label for="key">Key</label>
             <select
               id="key"
@@ -1275,17 +1434,6 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
             >
               + st
             </button>
-          </span>
-
-          <span class="toolbar-group" id="cagedControls" hidden=${lessonIndex < CAGED_START_INDEX}>
-            <label for="box">CAGED area</label>
-            <select
-              id="box"
-              value=${boxValue}
-              onChange=${(event) => setBoxValue(event.currentTarget.value)}
-            >
-              ${BOX_OPTIONS.map((opt) => html`<option key=${opt} value=${opt}>${opt}</option>`)}
-            </select>
           </span>
 
           <span class="toolbar-group" id="labelControls" hidden=${lessonIndex < LABEL_START_INDEX}>
@@ -1316,18 +1464,44 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
           </a>
         </div>
 
+        ${showStepStrip
+          ? html`
+              <div class="step-strip" role="tablist" aria-label="Shape steps">
+                ${exercise.steps.map(
+                  (st, idx) => html`
+                    <button
+                      key=${`${st.label}-${idx}`}
+                      type="button"
+                      role="tab"
+                      aria-selected=${String(idx === stepIndex)}
+                      class="step-chip ${idx === stepIndex ? 'active' : ''}"
+                      onClick=${() => selectStep(idx)}
+                    >
+                      ${st.label || `Step ${idx + 1}`}
+                    </button>
+                  `
+                )}
+              </div>
+            `
+          : null}
+
         <${Fretboard}
           model=${fretboardModel}
           circlesHidden=${circlesHidden}
           pressedCoord=${pressedCoord}
-          flashedNoteId=${flashedNoteId}
+          flashedNoteIds=${flashedNoteIds}
+          anchorIndicator=${anchorIndicator}
           answerIndicator=${answerIndicator}
           onPlayFret=${handlePlayFret}
         />
 
         <div class="legend" id="practiceGuide">
-          <strong>${foundation ? 'Your only job' : 'This step'}:</strong>
-          <span>${foundation ? foundationHelp[lesson.id] : exercise.description}</span>
+          <strong>${foundation ? 'Your only job' : activeStepMeta?.label ? 'Active shape' : 'This step'}:</strong>
+          <span>
+            ${foundation
+              ? foundationHelp[lesson.id]
+              : activeStepMeta?.label || exercise.description}
+          </span>
         </div>
 
         <${LessonPractice}

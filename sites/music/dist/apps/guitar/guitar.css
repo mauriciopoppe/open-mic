@@ -74,7 +74,44 @@
     display: none;
     gap: 8px;
     flex-wrap: wrap;
-    margin: 19px 0;
+    margin: 14px 0 16px;
+  }
+
+  .exercise-tabs.visible {
+    display: flex;
+  }
+
+  .step-strip {
+    display: flex;
+    gap: 7px;
+    flex-wrap: wrap;
+    margin: 0 0 12px;
+  }
+
+  .step-chip {
+    border: 1px solid var(--ring-border);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.045);
+    color: var(--muted);
+    padding: 6px 11px;
+    font-size: 11.5px;
+    font-weight: 700;
+    box-shadow: var(--elevation-subtle);
+  }
+
+  .step-chip:hover {
+    color: var(--gold);
+    border-color: var(--accent-border);
+    background: var(--accent-tint);
+    box-shadow: var(--elevation-raised);
+  }
+
+  .step-chip.active {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: #21151a;
+    font-weight: 800;
+    box-shadow: var(--elevation-subtle);
   }
 
   .exercise-tab,
@@ -399,6 +436,16 @@
 
   .fretboard.hide-circles .theory-note {
     display: none;
+  }
+
+  .anchor-indicator {
+    display: grid;
+    pointer-events: none;
+    z-index: 18;
+    background: var(--gold);
+    border-color: #fff3cf;
+    color: #21151a;
+    box-shadow: 0 0 0 4px rgba(242, 198, 110, 0.28), 0 4px 14px rgba(0, 0, 0, 0.5);
   }
 
   .answer-indicator {
