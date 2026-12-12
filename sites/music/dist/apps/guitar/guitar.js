@@ -13,6 +13,7 @@ import {
   writeStorageJson,
 } from '../../js/shared/storage.js';
 import { click, pluck, preloadGuitarSamples } from './audio.js';
+import { LessonDiagrams } from './diagrams.js';
 import {
   allLessons,
   defaultKey,
@@ -799,56 +800,6 @@ function Curriculum({
   `;
 }
 
-function LessonDoc({ lesson, exIndex, isComplete, onToggleComplete }) {
-  const current = lesson.exercises[exIndex];
-
-  return html`
-    <article class="card lesson-doc" id="lessonDoc">
-      <div class="doc-top">
-        <div class="ref">${lesson.phase} · ${lesson.ref}</div>
-        <h2>${lesson.id} · ${lesson.title}</h2>
-        <p>${lesson.goal}</p>
-      </div>
-      <section class="doc-card">
-        <h3>The idea</h3>
-        <ul>
-          ${lesson.mental.map((point) => html`<li key=${point}>${point}</li>`)}
-        </ul>
-      </section>
-      <section class="doc-card">
-        <h3>See it on the fretboard</h3>
-        <div class="blueprint">${lesson.blueprint}</div>
-      </section>
-      <section class="doc-card">
-        <h3>Story step ${exIndex + 1} of ${lesson.exercises.length}</h3>
-        <div class="exercise-load">
-          <span class="exercise-top">
-            <strong>${current.name}</strong>
-            <span>${current.bpm} BPM</span>
-          </span>
-          <p>${current.description}</p>
-        </div>
-      </section>
-      <section class="doc-card">
-        <h3>What your hands should feel</h3>
-        <div class="cue"><strong>Stay relaxed.</strong> ${lesson.cue}</div>
-      </section>
-      <section class="doc-card">
-        <h3>Finish this chapter</h3>
-        <label class="checkpoint" for="complete">
-          <input
-            type="checkbox"
-            id="complete"
-            checked=${isComplete}
-            onChange=${(event) => onToggleComplete(event.currentTarget.checked)}
-          />
-          <span>${lesson.mastery}</span>
-        </label>
-      </section>
-    </article>
-  `;
-}
-
 export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleChange }) {
   const initialLesson = useMemo(
     () => allLessons.find((item) => item.id === routeLessonId) || allLessons[0],
@@ -871,6 +822,7 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
   const [hoveredCoord, setHoveredCoord] = useState(null);
   const [octaveHelperOn, setOctaveHelperOn] = useState(() => loadOctaveHelperOn());
   const [circlesHidden, setCirclesHidden] = useState(() => loadCirclesHidden());
+  const [curriculumOpen, setCurriculumOpen] = useState(false);
   const [completionMap, setCompletionMap] = useState(() => saveCompletionMap(loadCompletionMap()));
   const [openPhases, setOpenPhases] = useState(() => [initialLesson.phaseIndex]);
   const [quiz, setQuiz] = useState(INITIAL_QUIZ_STATE);
@@ -944,6 +896,23 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
           }
         });
       }
+    },
+    [clearArpeggioTimers, playNote]
+  );
+
+  const playDiagramNotes = useCallback(
+    (midis, arpeggiate = false) => {
+      clearArpeggioTimers();
+      if (!midis?.length) return;
+      const spacing = arpeggiate ? 160 : 28;
+      midis.forEach((midi, idx) => {
+        if (idx === 0) {
+          playNote(midi);
+        } else {
+          const t = setTimeout(() => playNote(midi), idx * spacing);
+          arpeggioTimersRef.current.push(t);
+        }
+      });
     },
     [clearArpeggioTimers, playNote]
   );
@@ -1410,6 +1379,9 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
 
   const showStepStrip =
     exercise.steps?.length > 1 && exercise.displayMode === 'step';
+  const doneCount = allLessons.filter((item) => completionMap[item.id]).length;
+  const prevLesson = lessonIndex > 0 ? allLessons[lessonIndex - 1] : null;
+  const nextLesson = lessonIndex < allLessons.length - 1 ? allLessons[lessonIndex + 1] : null;
 
   return html`
     <section
@@ -1420,19 +1392,91 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
     >
       <${PageHeader} />
 
-      <div class="app">
-      <section class="card player">
+      <div class="lesson-nav-bar">
+        <button
+          type="button"
+          class="curriculum-toggle ${curriculumOpen ? 'active' : ''}"
+          aria-expanded=${String(curriculumOpen)}
+          onClick=${() => setCurriculumOpen((open) => !open)}
+        >
+          ${curriculumOpen ? '✕ Hide curriculum' : '📚 Curriculum'} · ${doneCount}/${allLessons.length}
+        </button>
+        <div class="lesson-step-nav">
+          <button
+            type="button"
+            class="nav-pill"
+            disabled=${!prevLesson}
+            onClick=${() => prevLesson && selectLesson(prevLesson.id, true)}
+          >
+            ← ${prevLesson ? prevLesson.id : 'Start'}
+          </button>
+          <button
+            type="button"
+            class="nav-pill"
+            disabled=${!nextLesson}
+            onClick=${() => nextLesson && selectLesson(nextLesson.id, true)}
+          >
+            ${nextLesson ? nextLesson.id : 'End'} →
+          </button>
+        </div>
+      </div>
+
+      ${curriculumOpen
+        ? html`
+            <div class="curriculum-panel">
+              <${Curriculum}
+                activeLessonId=${lesson.id}
+                completionMap=${completionMap}
+                openPhases=${openPhases}
+                onSelectLesson=${(id) => {
+                  selectLesson(id, true);
+                  setCurriculumOpen(false);
+                }}
+                onSetLessonComplete=${setLessonComplete}
+                onPhaseToggle=${handlePhaseToggle}
+                onToggleAllFallback=${toggleAllPhases}
+              />
+            </div>
+          `
+        : null}
+
+      <div class="lesson-flow">
+      <article class="card lesson-intro" id="lessonDoc">
         <div class="lesson-head">
           <div>
+            <div class="ref">${lesson.phase} · ${lesson.ref}</div>
             <h2 id="playerLesson">${lesson.id} · ${lesson.title}</h2>
-            <p id="playerPhase">
-              Story step ${exIndex + 1} of ${lesson.exercises.length} · ${lesson.phase}
-            </p>
+            <p id="playerPhase">${lesson.goal}</p>
           </div>
           <button type="button" class="guided" id="guided" onClick=${handleGuidedStep}>
             ${guidedLabel}
           </button>
         </div>
+
+        <section class="doc-section">
+          <h3>The idea</h3>
+          <ul class="idea-list">
+            ${lesson.mental.map((point) => html`<li key=${point}>${point}</li>`)}
+          </ul>
+        </section>
+
+        <section class="doc-section">
+          <div class="section-head-row">
+            <h3>See it on the fretboard</h3>
+            <span class="muted diagram-hint">Click any diagram to hear it</span>
+          </div>
+          <${LessonDiagrams}
+            lesson=${lesson}
+            exercise=${exercise}
+            stepIndex=${stepIndex}
+            keyPc=${keyPc}
+            onPlayNotes=${playDiagramNotes}
+            onSelectStep=${selectStep}
+          />
+        </section>
+      </article>
+
+      <section class="card player">
 
         <div
           class="exercise-tabs ${lesson.exercises.length > 1 ? 'visible' : ''}"
@@ -1684,6 +1728,28 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
           onReplay=${replayCurrentNote}
         />
 
+      </section>
+
+      <section class="card lesson-outro">
+        <div class="outro-grid">
+          <div class="outro-block">
+            <h3>What your hands should feel</h3>
+            <div class="cue"><strong>Stay relaxed.</strong> ${lesson.cue}</div>
+          </div>
+          <div class="outro-block">
+            <h3>Finish this chapter</h3>
+            <label class="checkpoint" for="complete">
+              <input
+                type="checkbox"
+                id="complete"
+                checked=${Boolean(completionMap[lesson.id])}
+                onChange=${(event) => setLessonComplete(lesson.id, event.currentTarget.checked)}
+              />
+              <span>${lesson.mastery}</span>
+            </label>
+          </div>
+        </div>
+
         <div class="audio-footer">
           <span class="muted sample-status ${sampleStatus.state}" id="sampleStatus">
             ${sampleStatus.text}
@@ -1698,25 +1764,6 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
           </a>
         </div>
       </section>
-
-      <aside class="side">
-        <${LessonDoc}
-          lesson=${lesson}
-          exIndex=${exIndex}
-          isComplete=${Boolean(completionMap[lesson.id])}
-          onToggleComplete=${(done) => setLessonComplete(lesson.id, done)}
-        />
-
-        <${Curriculum}
-          activeLessonId=${lesson.id}
-          completionMap=${completionMap}
-          openPhases=${openPhases}
-          onSelectLesson=${(id) => selectLesson(id, true)}
-          onSetLessonComplete=${setLessonComplete}
-          onPhaseToggle=${handlePhaseToggle}
-          onToggleAllFallback=${toggleAllPhases}
-        />
-      </aside>
     </div>
     </section>
   `;

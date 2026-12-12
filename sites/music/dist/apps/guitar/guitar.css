@@ -15,13 +15,68 @@
     color: var(--muted);
   }
 
-  /* Main workspace grid & cards */
+  /* Full-width textbook layout & navigation */
 
-  .app {
+  .lesson-nav-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+
+  .curriculum-toggle,
+  .nav-pill {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--panel);
+    color: var(--ink);
+    padding: 8px 14px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .curriculum-toggle:hover,
+  .nav-pill:hover:not(:disabled) {
+    border-color: var(--coral);
+  }
+
+  .curriculum-toggle.active {
+    border-color: var(--coral);
+    background: rgba(244, 139, 114, 0.14);
+    color: var(--ink);
+  }
+
+  .nav-pill:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  .lesson-step-nav {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .curriculum-panel {
+    margin-bottom: 16px;
+  }
+
+  .curriculum-panel .phase-list {
     display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(370px, 0.75fr);
-    gap: 18px;
-    align-items: start;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 12px;
+  }
+
+  .curriculum-panel .phase {
+    margin-top: 0;
+  }
+
+  .lesson-flow {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
   }
 
   .card {
@@ -32,10 +87,153 @@
     backdrop-filter: blur(18px);
   }
 
-  .player {
-    position: sticky;
-    top: 14px;
+  .lesson-intro,
+  .player,
+  .lesson-outro {
     padding: 22px;
+  }
+
+  .doc-section {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+  }
+
+  .doc-section h3,
+  .outro-block h3 {
+    margin: 0 0 10px;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .section-head-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+
+  .section-head-row h3 {
+    margin: 0;
+  }
+
+  .diagram-hint {
+    font-size: 11px;
+  }
+
+  .idea-list {
+    margin: 0;
+    padding-left: 18px;
+    display: grid;
+    gap: 8px;
+    color: #dad7e2;
+    font-size: 14px;
+    line-height: 1.55;
+    max-width: 78ch;
+  }
+
+  /* Clickable SVG Fretboard Diagrams */
+
+  .diagram-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 12px;
+  }
+
+  .diagram-grid.single {
+    grid-template-columns: 1fr;
+  }
+
+  .diagram-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    text-align: left;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: #141520;
+    color: var(--ink);
+    cursor: pointer;
+    transition: border-color 0.15s ease, transform 0.15s ease, background 0.15s ease;
+  }
+
+  .diagram-card:hover {
+    border-color: var(--coral);
+    background: #181a28;
+    transform: translateY(-1px);
+  }
+
+  .diagram-card.active {
+    border-color: var(--gold);
+    background: rgba(242, 198, 110, 0.08);
+  }
+
+  .diagram-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .diagram-titles {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .diagram-title {
+    font-size: 12.5px;
+    font-weight: 750;
+    color: var(--ink);
+  }
+
+  .diagram-sub {
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.35;
+  }
+
+  .diagram-play {
+    flex: 0 0 auto;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--gold);
+    font-size: 9px;
+  }
+
+  .diagram-card:hover .diagram-play {
+    background: var(--gold);
+    color: #161219;
+  }
+
+  .fret-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 165px;
+  }
+
+  .diagram-card.wide .fret-svg {
+    max-height: 185px;
+  }
+
+  .outro-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 18px;
+    align-items: start;
   }
 
   /* Player header & exercise controls */
@@ -43,17 +241,28 @@
   .lesson-head {
     justify-content: space-between;
     gap: 15px;
+    flex-wrap: wrap;
+  }
+
+  .lesson-head .ref {
+    color: var(--mint);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 5px;
   }
 
   .lesson-head h2 {
     margin: 0;
-    font-size: 18px;
+    font-size: 22px;
+    letter-spacing: -0.02em;
   }
 
   .lesson-head p {
     margin: 5px 0 0;
     color: var(--muted);
-    font-size: 12px;
+    font-size: 13px;
   }
 
   .guided {
