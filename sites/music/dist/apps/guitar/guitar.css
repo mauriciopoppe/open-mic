@@ -334,7 +334,7 @@
 
   .fretboard {
     position: relative;
-    min-width: 800px;
+    min-width: 560px;
     height: 250px;
     margin-left: 34px;
     border-left: 5px solid #e7dfcc;
@@ -482,7 +482,7 @@
   }
 
   .fret-numbers {
-    min-width: 800px;
+    min-width: 560px;
     margin: 7px 0 0 34px;
     display: grid;
     grid-template-columns: repeat(15, 1fr);
@@ -1090,13 +1090,13 @@
     }
 
     .fretboard {
-      min-width: 700px;
+      min-width: 560px;
       height: 220px;
       margin-left: 30px;
     }
 
     .fret-numbers {
-      min-width: 700px;
+      min-width: 560px;
       margin-left: 30px;
     }
 
