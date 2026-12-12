@@ -340,6 +340,65 @@ function buildFretboardModel({ lesson, exIndex, stepIndex, keyPc, labelIndex }) 
   };
 }
 
+function buildHoverHelper({ lessonId, hoveredCoord, enabled }) {
+  if (!enabled || !hoveredCoord) return null;
+  const { string, fret } = hoveredCoord;
+  const pc = (tuning[string] + fret) % 12;
+
+  if (lessonId === '1.4') {
+    const otherString = string === 0 ? 1 : string === 1 ? 0 : null;
+    if (otherString === null) return null;
+    const otherFret = (pc - (tuning[otherString] % 12) + 12) % 12;
+    const nodes = [
+      { string, fret, pc, isOrigin: true },
+      { string: otherString, fret: otherFret, pc, isOrigin: false },
+    ];
+    return {
+      nodes,
+      links: [{ from: nodes[0], to: nodes[1], label: `Same ${notes[pc]}` }],
+    };
+  }
+
+  let curS = string;
+  let curF = fret;
+  while (curS - 2 >= 0) {
+    const prevS = curS - 2;
+    const step = curS >= 4 ? 3 : 2;
+    const prevF = curF - step;
+    if (prevF < 0) break;
+    curS = prevS;
+    curF = prevF;
+  }
+
+  const nodes = [
+    { string: curS, fret: curF, pc, isOrigin: curS === string && curF === fret },
+  ];
+  const links = [];
+  while (curS + 2 <= 5) {
+    const nextS = curS + 2;
+    const step = nextS >= 4 ? 3 : 2;
+    const nextF = curF + step;
+    if (nextF > 15) break;
+    const prevNode = nodes[nodes.length - 1];
+    const nextNode = {
+      string: nextS,
+      fret: nextF,
+      pc,
+      isOrigin: nextS === string && nextF === fret,
+    };
+    nodes.push(nextNode);
+    links.push({
+      from: prevNode,
+      to: nextNode,
+      label: step === 3 ? 'over 2, +3 (B)' : 'over 2, +2',
+    });
+    curS = nextS;
+    curF = nextF;
+  }
+
+  return nodes.length > 1 ? { nodes, links } : null;
+}
+
 function PageHeader() {
   return html`
     <header class="page-header">
@@ -354,15 +413,23 @@ function Fretboard({
   circlesHidden,
   pressedCoord,
   flashedNoteIds,
+  hoverHelper,
   anchorIndicator,
   answerIndicator,
   onPlayFret,
+  onHoverFret,
 }) {
   const preventFocus = (event) => event.preventDefault();
+  const nodeX = (fret) => (fret === 0 ? 0 : ((fret - 0.5) / 15) * 100);
+  const nodeY = (string) => 90 - string * 16;
 
   return html`
     <div class="fret-wrap">
-      <div class="fretboard ${circlesHidden ? 'hide-circles' : ''}" id="fretboard">
+      <div
+        class="fretboard ${circlesHidden ? 'hide-circles' : ''}"
+        id="fretboard"
+        onPointerLeave=${() => onHoverFret?.(null)}
+      >
         ${FRET_NUMBERS.map(
           (fret) => html`<i key="wire-${fret}" class="fret" style="left:${(fret / 15) * 100}%"></i>`
         )}
@@ -386,6 +453,7 @@ function Fretboard({
               style="top:${openNote.y}%"
               title=${openNote.title}
               onPointerDown=${preventFocus}
+              onPointerEnter=${() => onHoverFret?.({ string: openNote.string, fret: 0 })}
               onClick=${() => onPlayFret(openNote.string, 0)}
             >
               ${openNote.label}
@@ -406,6 +474,7 @@ function Fretboard({
                   }%;height:16%"
                   title="String ${6 - openNote.string}, fret ${fret}: ${noteName}"
                   onPointerDown=${preventFocus}
+                  onPointerEnter=${() => onHoverFret?.({ string: openNote.string, fret })}
                   onClick=${() => onPlayFret(openNote.string, fret)}
                 ></button>
               `;
@@ -425,6 +494,58 @@ function Fretboard({
           )
         )}
 
+        ${hoverHelper
+          ? html`
+              <svg
+                class="fret-helper-svg"
+                viewBox="0 0 100 100"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                ${hoverHelper.links.map(
+                  (link, idx) => html`
+                    <line
+                      key="link-${idx}"
+                      x1=${nodeX(link.from.fret)}
+                      y1=${nodeY(link.from.string)}
+                      x2=${nodeX(link.to.fret)}
+                      y2=${nodeY(link.to.string)}
+                      vector-effect="non-scaling-stroke"
+                    />
+                  `
+                )}
+              </svg>
+              ${hoverHelper.nodes.map(
+                (node) => html`
+                  <i
+                    key="ghost-${node.string}-${node.fret}"
+                    class="note octave-ghost ${node.isOrigin ? 'origin' : ''}"
+                    style="left:${
+                      node.fret === 0 ? '-30px' : `${nodeX(node.fret)}%`
+                    };top:${nodeY(node.string)}%"
+                    aria-hidden="true"
+                  >
+                    ${notes[node.pc]}
+                  </i>
+                `
+              )}
+              ${hoverHelper.links.map(
+                (link, idx) => html`
+                  <span
+                    key="pill-${idx}"
+                    class="octave-pill"
+                    style="left:${(nodeX(link.from.fret) + nodeX(link.to.fret)) / 2}%;top:${
+                      (nodeY(link.from.string) + nodeY(link.to.string)) / 2
+                    }%"
+                    aria-hidden="true"
+                  >
+                    ${link.label}
+                  </span>
+                `
+              )}
+            `
+          : null}
+
         ${model.theoryNotes.map(
           (item) => html`
             <button
@@ -439,6 +560,7 @@ function Fretboard({
               style="left:${item.x}%;top:${item.y}%"
               title=${item.title}
               onPointerDown=${preventFocus}
+              onPointerEnter=${() => onHoverFret?.({ string: item.string, fret: item.fret })}
               onClick=${() => onPlayFret(item.string, item.fret)}
             >
               ${item.label}
@@ -749,6 +871,10 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
   const [transportPos, setTransportPos] = useState({ bar: 1, beat: 0 });
   const [flashedNoteIds, setFlashedNoteIds] = useState(() => new Set());
   const [pressedCoord, setPressedCoord] = useState(null);
+  const [hoveredCoord, setHoveredCoord] = useState(null);
+  const [octaveHelperOn, setOctaveHelperOn] = useState(() =>
+    ['1.4', '1.5'].includes(initialLesson.id)
+  );
   const [circlesHidden, setCirclesHidden] = useState(() => loadCirclesHidden());
   const [completionMap, setCompletionMap] = useState(() => saveCompletionMap(loadCompletionMap()));
   const [openPhases, setOpenPhases] = useState(() => [initialLesson.phaseIndex]);
@@ -772,6 +898,16 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
   const fretboardModel = useMemo(
     () => buildFretboardModel({ lesson, exIndex, stepIndex, keyPc, labelIndex }),
     [lesson, exIndex, stepIndex, keyPc, labelIndex]
+  );
+
+  const hoverHelper = useMemo(
+    () =>
+      buildHoverHelper({
+        lessonId: lesson.id,
+        hoveredCoord,
+        enabled: octaveHelperOn && !(quiz.active && !quiz.answered),
+      }),
+    [hoveredCoord, lesson.id, octaveHelperOn, quiz.active, quiz.answered]
   );
 
   const pressedTimerRef = useRef(null);
@@ -860,6 +996,8 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
       setLessonId(nextLesson.id);
       setExIndex(0);
       setStepIndex(0);
+      setHoveredCoord(null);
+      setOctaveHelperOn(['1.4', '1.5'].includes(nextLesson.id));
       setBpm(nextLesson.exercises[0].bpm);
       setKeyPc(defaultKey(nextLesson.id));
       if (nextLesson.exercises[0].defaultLabel !== undefined) {
@@ -1451,6 +1589,20 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
             </span>
           </span>
 
+          <span class="toolbar-group" id="octaveHelperControls">
+            <span class="toolbar-label">Octave hover</span>
+            <button
+              type="button"
+              class="tiny ${octaveHelperOn ? 'active' : ''}"
+              id="octaveHelperToggle"
+              aria-pressed=${String(octaveHelperOn)}
+              title="Hover any fret to trace its octave chain across strings (+2 / +3 B-shift)"
+              onClick=${() => setOctaveHelperOn((value) => !value)}
+            >
+              ${octaveHelperOn ? 'On' : 'Off'}
+            </button>
+          </span>
+
           <span class="muted sample-status ${sampleStatus.state}" id="sampleStatus">
             ${sampleStatus.text}
           </span>
@@ -1490,9 +1642,11 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
           circlesHidden=${circlesHidden}
           pressedCoord=${pressedCoord}
           flashedNoteIds=${flashedNoteIds}
+          hoverHelper=${hoverHelper}
           anchorIndicator=${anchorIndicator}
           answerIndicator=${answerIndicator}
           onPlayFret=${handlePlayFret}
+          onHoverFret=${setHoveredCoord}
         />
 
         <div class="legend" id="practiceGuide">

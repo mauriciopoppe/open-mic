@@ -137,6 +137,7 @@
   }
 
   .exercise-tab.active,
+  .tiny.active,
   .mode-btn.active {
     background: var(--coral);
     border-color: var(--coral);
@@ -436,6 +437,55 @@
 
   .fretboard.hide-circles .theory-note {
     display: none;
+  }
+
+  .fret-helper-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 9;
+    overflow: visible;
+  }
+
+  .fret-helper-svg line {
+    stroke: rgba(135, 181, 255, 0.85);
+    stroke-width: 2.25px;
+    stroke-dasharray: 5 4;
+    stroke-linecap: round;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.7));
+  }
+
+  .octave-ghost {
+    pointer-events: none;
+    z-index: 12;
+    background: rgba(135, 181, 255, 0.92);
+    border: 2px solid #e6f0ff;
+    color: #101622;
+    box-shadow: 0 0 0 4px rgba(135, 181, 255, 0.25), 0 4px 12px rgba(0, 0, 0, 0.5);
+  }
+
+  .octave-ghost.origin {
+    background: var(--gold);
+    border-color: #fff5d6;
+    color: #21151a;
+    box-shadow: 0 0 0 4px rgba(242, 198, 110, 0.3), 0 4px 12px rgba(0, 0, 0, 0.5);
+  }
+
+  .octave-pill {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    z-index: 15;
+    padding: 3px 7px;
+    border-radius: 999px;
+    background: rgba(16, 18, 28, 0.94);
+    border: 1px solid rgba(135, 181, 255, 0.65);
+    color: #dceaff;
+    font: 700 10px ui-monospace, SFMono-Regular, Menlo, monospace;
+    white-space: nowrap;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
   }
 
   .anchor-indicator {
