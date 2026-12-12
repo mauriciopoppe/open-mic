@@ -541,14 +541,31 @@
     text-align: center;
   }
 
-  .color-legend {
+  .fretboard-bar {
     display: flex;
-    gap: 14px;
-    flex-wrap: wrap;
     align-items: center;
-    margin: 12px 0 0;
+    justify-content: space-between;
+    gap: 10px 14px;
+    flex-wrap: wrap;
+    margin: 12px 0 2px;
+    padding: 9px 12px;
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    background: rgba(17, 18, 26, 0.58);
+  }
+
+  .fretboard-legend {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
     color: var(--muted);
     font-size: 11px;
+    line-height: 1.4;
+  }
+
+  .fretboard-legend strong {
+    color: var(--ink);
   }
 
   .legend-chip {
@@ -577,17 +594,44 @@
     background: var(--mint);
   }
 
-  .legend {
+  .fretboard-toggles {
     display: flex;
-    gap: 13px;
+    align-items: center;
+    gap: 7px;
     flex-wrap: wrap;
-    margin: 12px 0 2px;
-    color: var(--muted);
+    margin-left: auto;
+  }
+
+  .board-toggle {
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: #20222d;
+    color: var(--ink);
+    padding: 5px 10px;
     font-size: 11px;
   }
 
-  .legend strong {
-    color: var(--ink);
+  .board-toggle b {
+    color: var(--gold);
+  }
+
+  .board-toggle:hover {
+    border-color: var(--coral);
+  }
+
+  .board-toggle[aria-pressed="true"] {
+    border-color: var(--coral);
+    background: rgba(242, 138, 128, 0.14);
+  }
+
+  .audio-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+    font-size: 11px;
   }
 
   /* Lesson practice disclosure & quiz */

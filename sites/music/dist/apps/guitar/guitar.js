@@ -623,13 +623,9 @@ function Fretboard({
 
 function LessonPractice({
   quiz,
-  circlesHidden,
-  octaveHelperOn,
   onTogglePractice,
   onPlayOpenAnchor,
   onReplay,
-  onToggleCircles,
-  onToggleOctaveHelper,
 }) {
   const replayAvailable = quiz.active && Boolean(quiz.target);
   const replayTitle = replayAvailable
@@ -678,26 +674,6 @@ function LessonPractice({
             onClick=${onReplay}
           >
             🔊 Replay · R
-          </button>
-          <button
-            type="button"
-            class="quiz-action"
-            id="circleToggle"
-            aria-pressed=${String(circlesHidden)}
-            title="Hide or show fretboard note circles"
-            onClick=${onToggleCircles}
-          >
-            ${circlesHidden ? '👁 Show circles · H' : '👁 Hide circles · H'}
-          </button>
-          <button
-            type="button"
-            class="quiz-action"
-            id="octaveHelperToggle"
-            aria-pressed=${String(octaveHelperOn)}
-            title="Hover any fret to trace its octave chain across strings (+2 / +3 B-shift) (M)"
-            onClick=${onToggleOctaveHelper}
-          >
-            ${octaveHelperOn ? '🔗 Hide octave hover · M' : '🔗 Show octave hover · M'}
           </button>
         </div>
 
@@ -1432,10 +1408,6 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
       ? { target: quiz.target, result: quiz.result }
       : null;
 
-  const activeStepMeta =
-    exercise.steps?.length > 0
-      ? exercise.steps[Math.max(0, Math.min(stepIndex, exercise.steps.length - 1))]
-      : null;
   const showStepStrip =
     exercise.steps?.length > 1 && exercise.displayMode === 'step';
 
@@ -1577,8 +1549,8 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
           </button>
         </div>
 
-        <div class="toolbar" id="toolbar" hidden=${foundation}>
-          <span class="toolbar-group" id="keyControls" hidden=${!exercise.transposable}>
+        <div class="toolbar" id="toolbar" hidden=${foundation || !exercise.transposable}>
+          <span class="toolbar-group" id="keyControls">
             <label for="key">Key</label>
             <select
               id="key"
@@ -1606,33 +1578,6 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
               + st
             </button>
           </span>
-
-          <span class="toolbar-group" id="labelControls" hidden=${lessonIndex < LABEL_START_INDEX}>
-            <span class="toolbar-label">Circle labels</span>
-            <button
-              type="button"
-              class="tiny"
-              id="labelMode"
-              onClick=${() => setLabelIndex((value) => (value + 1) % LABEL_MODES.length)}
-            >
-              ${LABEL_MODES[labelIndex].name}
-            </button>
-            <span class="muted toolbar-help" id="labelHelp">
-              ${LABEL_MODES[labelIndex].help}
-            </span>
-          </span>
-
-          <span class="muted sample-status ${sampleStatus.state}" id="sampleStatus">
-            ${sampleStatus.text}
-          </span>
-          <a
-            class="muted sample-credit"
-            href="https://github.com/nbrosowsky/tonejs-instruments"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Tone.js Instruments · CC BY 3.0
-          </a>
         </div>
 
         ${showStepStrip
@@ -1669,43 +1614,89 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
         />
 
         ${(() => {
-          if (circlesHidden) return null;
-          const types = new Set(fretboardModel.theoryNotes.map((n) => n.type));
-          if (types.size <= 1) return null;
+          const types = circlesHidden
+            ? new Set()
+            : new Set(fretboardModel.theoryNotes.map((n) => n.type));
+          const showColors = types.size > 1;
           return html`
-            <div class="color-legend" aria-label="Fretboard circle colors">
-              ${types.has('root')
-                ? html`<span class="legend-chip"><i class="swatch root"></i>Root (1)</span>`
-                : null}
-              ${types.has('chord')
-                ? html`<span class="legend-chip"><i class="swatch chord"></i>Chord tones (3 · 5 · 7)</span>`
-                : null}
-              ${types.has('scale')
-                ? html`<span class="legend-chip"><i class="swatch scale"></i>Scale tones (2 · 4 · 6)</span>`
-                : null}
+            <div class="fretboard-bar" id="practiceGuide">
+              <div class="fretboard-legend" aria-label="Fretboard legend">
+                ${showColors
+                  ? html`
+                      ${types.has('root')
+                        ? html`<span class="legend-chip"><i class="swatch root"></i>Root (1)</span>`
+                        : null}
+                      ${types.has('chord')
+                        ? html`<span class="legend-chip"><i class="swatch chord"></i>Chord (3·5·7)</span>`
+                        : null}
+                      ${types.has('scale')
+                        ? html`<span class="legend-chip"><i class="swatch scale"></i>Scale (2·4·6)</span>`
+                        : null}
+                    `
+                  : foundation
+                    ? html`<span><strong>Your job:</strong> ${foundationHelp[lesson.id]}</span>`
+                    : null}
+              </div>
+
+              <div class="fretboard-toggles">
+                ${lessonIndex >= LABEL_START_INDEX
+                  ? html`
+                      <button
+                        type="button"
+                        class="board-toggle"
+                        id="labelMode"
+                        title=${LABEL_MODES[labelIndex].help}
+                        onClick=${() => setLabelIndex((value) => (value + 1) % LABEL_MODES.length)}
+                      >
+                        Labels: <b>${LABEL_MODES[labelIndex].name}</b>
+                      </button>
+                    `
+                  : null}
+                <button
+                  type="button"
+                  class="board-toggle"
+                  id="circleToggle"
+                  aria-pressed=${String(circlesHidden)}
+                  title="Hide or show fretboard note circles (H)"
+                  onClick=${toggleCircles}
+                >
+                  ${circlesHidden ? '👁 Show circles · H' : '👁 Hide circles · H'}
+                </button>
+                <button
+                  type="button"
+                  class="board-toggle"
+                  id="octaveHelperToggle"
+                  aria-pressed=${String(octaveHelperOn)}
+                  title="Hover any fret to trace its octave chain across strings (+2 / +3 B-shift) (M)"
+                  onClick=${toggleOctaveHelper}
+                >
+                  ${octaveHelperOn ? '🔗 Octaves on · M' : '🔗 Octaves · M'}
+                </button>
+              </div>
             </div>
           `;
         })()}
 
-        <div class="legend" id="practiceGuide">
-          <strong>${foundation ? 'Your only job' : activeStepMeta?.label ? 'Active shape' : 'This step'}:</strong>
-          <span>
-            ${foundation
-              ? foundationHelp[lesson.id]
-              : activeStepMeta?.label || exercise.description}
-          </span>
-        </div>
-
         <${LessonPractice}
           quiz=${quiz}
-          circlesHidden=${circlesHidden}
-          octaveHelperOn=${octaveHelperOn}
           onTogglePractice=${togglePractice}
           onPlayOpenAnchor=${playOpenAnchor}
           onReplay=${replayCurrentNote}
-          onToggleCircles=${toggleCircles}
-          onToggleOctaveHelper=${toggleOctaveHelper}
         />
+
+        <div class="audio-footer">
+          <span class="muted sample-status ${sampleStatus.state}" id="sampleStatus">
+            ${sampleStatus.text}
+          </span>
+          <a
+            class="muted sample-credit"
+            href="https://github.com/nbrosowsky/tonejs-instruments"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Tone.js Instruments · CC BY 3.0
+          </a>
+        </div>
       </section>
 
       <aside class="side">
