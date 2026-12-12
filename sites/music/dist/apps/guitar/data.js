@@ -261,16 +261,16 @@ export const phases = [
       ),
       createLesson(
         '1.6',
-        '3-String Major Scale & Intervals',
-        'Ch 2 · Fig. 2-14 & harmonic intervals',
+        '3-String Major Scale (W–W–H–W–W–W–H)',
+        'Ch 2 · Fig. 2-14 · One octave on 3 strings',
         [
-          'One major-scale octave fits cleanly on just 3 strings (W–W–H–W–W–W–H) and clones across 4 neck positions.',
-          'Every interval from the 1st degree has a fixed fretboard shape: 2nd (+2), 3rd (over 1, back 1), 4th (over 1), 5th (over 1, +2), 6th (over 2, back 1), 7th (over 2, +1).',
-          'Harmonized 3rds shortcut: if the 3rd spans WW (no half step), go over 1 string & back 1 fret (Major 3rd); if it contains an H (WH or HW), go back 2 frets (Minor 3rd).',
+          'One complete major-scale octave fits cleanly on just 3 strings using 8 notes (degrees 1–2–3–4–5–6–7–1).',
+          'Every major scale follows the exact same spacing formula: W–W–H–W–W–W–H (Whole = 2 frets, Half = 1 fret).',
+          'That same 3-string shape clones across 4 neck positions—just shift up +1 fret whenever you cross onto the B string.',
         ],
-        'From 1st degree on string 6:\n2nd: +2 frets           5th: over 1, +2 frets\n3rd: over 1, −1 fret    6th: over 2, −1 fret\n4th: over 1, same fret  7th: over 2, +1 fret\n3rds rule: WW → −1 fret (Maj) · WH/HW → −2 frets (Min)',
+        'G major on 3 strings (W–W–H–W–W–W–H)\nString 6:  3 (1·G) — 5 (2·A)\nString 5:  2 (3·B) — 3 (4·C) — 5 (5·D)\nString 4:  2 (6·E) — 4 (7·F♯) — 5 (1·G)',
         'Use one finger per fret (2–4 on string 6, 1–2–4 on string 5, 1–3–4 on string 4) so the 3-string shape locks into muscle memory.',
-        'Play G major on 3 strings in all 4 positions, then walk harmonized 3rds up strings 6 & 5.',
+        'Play one octave of G major on strings 6–5–4, then clone the same 3-string shape across all 4 neck positions.',
         [
           createExercise(
             '3-string G major (Fig. 2-14, Pos. 1)',
@@ -346,8 +346,23 @@ export const phases = [
               ],
             }
           ),
+        ]
+      ),
+      createLesson(
+        '1.7',
+        'Intervals 1–7 & Chromatic Gaps',
+        'Ch 2 · Measuring space between pitches',
+        [
+          'An interval is the distance from the 1st scale degree to any other note (2nd, 3rd, 4th, 5th, 6th, 7th, 8th).',
+          'Every interval has a fixed geometric shape from the root on string 6—learn the shapes once and they work in every key.',
+          'The frets sitting between major-scale degrees are the flat/sharp intervals (♭3, ♭5, ♭6, ♭7) that power minor, blues, and R&B.',
+        ],
+        'From 1st degree on string 6:\n2nd: +2 frets           5th: over 1, +2 frets\n3rd: over 1, −1 fret    6th: over 2, −1 fret\n4th: over 1, same fret  7th: over 2, +1 fret\nFlat gaps: ♭3 (−2) · ♭5 (+1) · ♭6 (−2) · ♭7 (same fret)',
+        'Pluck the root first, then the interval note, and listen to how stable (4th, 5th, 8th) or colorful (3rd, 6th, 7th) each pair feels.',
+        'Find every interval 2nd–8th plus ♭3, ♭5, ♭6, and ♭7 directly from G (string 6, fret 3).',
+        [
           createExercise(
-            'Intervals from the root (2nd–8th)',
+            'Major-scale intervals from the root (2nd–8th)',
             68,
             'See and hear each major-scale interval measured directly from G (string 6, fret 3).',
             '2nd · 3rd · 4th · 5th · 6th · 7th · 8th',
@@ -368,6 +383,40 @@ export const phases = [
               ],
             }
           ),
+          createExercise(
+            'Filling the gaps (♭3, ♭5, ♭6, ♭7)',
+            68,
+            'Drop a major interval down 1 fret to hear the essential flat intervals used in minor chords, blues, and dominant 7ths.',
+            '♭3 · ♭5 · ♭6 · ♭7',
+            '6:3 + flat tones',
+            [1, 2, 3, 4],
+            [0, 1, 2],
+            {
+              displayMode: 'step',
+              defaultLabel: 0,
+              steps: [
+                { notes: [[0, 3, '3'], [1, 1, '1']], label: '♭3 (G–B♭) · over 1, −2 frets (Minor 3rd)' },
+                { notes: [[0, 3, '1'], [1, 4, '2']], label: '♭5 (G–D♭) · over 1, +1 fret (Tritone / blues)' },
+                { notes: [[0, 3, '3'], [2, 1, '1']], label: '♭6 (G–E♭) · over 2, −2 frets (Minor 6th)' },
+                { notes: [[0, 3, '1'], [2, 3, '2']], label: '♭7 (G–F) · over 2, same fret (Dominant ♭7)' },
+              ],
+            }
+          ),
+        ]
+      ),
+      createLesson(
+        '1.8',
+        '3rds & 6ths (Inverted 3rds)',
+        'Ch 2 · Harmonized 3rds & inverted 6ths',
+        [
+          'Harmonized 3rds shortcut: if a 3rd spans WW (no half step), go over 1 string & back 1 fret (Major 3rd); if it contains an H (WH or HW), go back 2 frets (Minor 3rd).',
+          'Flip any 3rd upside down (put the bottom note on top) and it becomes a 6th—Major 3rd flips to Minor 6th, Minor 3rd flips to Major 6th (3 + 6 = 9).',
+          'On strings 3 & 1, Major 6ths sit on the exact same fret and Minor 6ths step back 1 fret—the signature sound of soul, R&B, and classic rock.',
+        ],
+        '3rds on strings 6–5:\n  WW → −1 fret (Major 3rd) · WH/HW → −2 frets (Minor 3rd)\n6ths on strings 3–1 (inverted 3rds):\n  Same fret = Major 6th (5/5, 7/7) · −1 fret = Minor 6th (4/3, 9/8)',
+        'Pick strings 3 and 1 together using pick + middle finger (hybrid picking) or thumb + index for a sweet, bell-like double-stop.',
+        'Walk harmonized 3rds up strings 6–5, then walk inverted 6ths up strings 3–1 in G major.',
+        [
           createExercise(
             'Harmonized 3rds (strings 6 & 5)',
             74,
@@ -391,6 +440,85 @@ export const phases = [
               ],
             }
           ),
+          createExercise(
+            '6ths — inverted 3rds (strings 3 & 1)',
+            74,
+            'Flip every G-major 3rd upside down on strings 3 & 1: same fret = Major 6th, −1 fret on high e = Minor 6th.',
+            'm6 · M6 · M6 · m6 · m6 · M6 · M6',
+            '4/3 · 5/5 · 7/7 · 9/8 · 11/10 · 12/12 · 14/14',
+            [3, 4, 5, 7, 8, 9, 10, 11, 12, 14],
+            [3, 5],
+            {
+              displayMode: 'step',
+              defaultLabel: 1,
+              steps: [
+                { notes: [[3, 4, '2'], [5, 3, '1']], label: '4/3 · B–G (Minor 6th · inverted G–B)' },
+                { notes: [[3, 5, '1'], [5, 5, '2']], label: '5/5 · C–A (Major 6th · same fret)' },
+                { notes: [[3, 7, '1'], [5, 7, '2']], label: '7/7 · D–B (Major 6th · same fret)' },
+                { notes: [[3, 9, '2'], [5, 8, '1']], label: '9/8 · E–C (Minor 6th · −1 fret)' },
+                { notes: [[3, 11, '2'], [5, 10, '1']], label: '11/10 · F♯–D (Minor 6th · −1 fret)' },
+                { notes: [[3, 12, '1'], [5, 12, '2']], label: '12/12 · G–E (Major 6th · same fret)' },
+                { notes: [[3, 14, '1'], [5, 14, '2']], label: '14/14 · A–F♯ (Major 6th · same fret)' },
+              ],
+            }
+          ),
+        ]
+      ),
+      createLesson(
+        '1.9',
+        '5ths (Power Chords) & 4ths (Inverted 5ths)',
+        'Ch 2 · Power chords & inverted 4ths',
+        [
+          'A Perfect 5th (over 1 string, +2 frets) is the iconic rock power chord—it has no 3rd, so it sounds bold and neutral.',
+          'Flip a 5th upside down (put the 5th below the root: G–D → D–G) and it becomes a Perfect 4th (5 + 4 = 9).',
+          'Because guitar strings are tuned in 4ths, inverted 5ths (4ths) sit on the exact same fret across adjacent strings—except +1 fret when crossing onto the B string.',
+        ],
+        '5th (Power chord):   over 1 string, +2 frets  (e.g. 6:3 + 5:5 = G–D)\n4th (Inverted 5th):  same fret on adjacent strings (e.g. 4:5 + 3:5 = G–C)\nB-string exception:  strings 3 & 2 shift +1 fret (e.g. 3:7 + 2:8 = D–G)',
+        'Flatten one finger slightly across two adjacent strings to play crisp 4th double-stops cleanly.',
+        'Slide 5th power chords up G major on strings 6–5, then play inverted 4ths on strings 4–3 and 3–2.',
+        [
+          createExercise(
+            '5ths — power chords (strings 6 & 5)',
+            80,
+            'Slide the over-1, +2 power-chord shape up G major (plus the 3-string octave power chord on G5).',
+            'G5 · A5 · B5 · C5 · D5 · E5',
+            '3/5 · 5/7 · 7/9 · 8/10 · 10/12 · 12/14',
+            [3, 5, 7, 8, 9, 10, 12, 14],
+            [0, 1, 2],
+            {
+              displayMode: 'step',
+              defaultLabel: 1,
+              steps: [
+                { notes: [[0, 3, '1'], [1, 5, '3']], label: 'G5 (6:3 + 5:5 · G–D)' },
+                { notes: [[0, 3, '1'], [1, 5, '3'], [2, 5, '4']], label: 'G5 + octave (3–5–5 · G–D–G)' },
+                { notes: [[0, 5, '1'], [1, 7, '3']], label: 'A5 (6:5 + 5:7 · A–E)' },
+                { notes: [[0, 7, '1'], [1, 9, '3']], label: 'B5 (6:7 + 5:9 · B–F♯)' },
+                { notes: [[0, 8, '1'], [1, 10, '3']], label: 'C5 (6:8 + 5:10 · C–G)' },
+                { notes: [[0, 10, '1'], [1, 12, '3']], label: 'D5 (6:10 + 5:12 · D–A)' },
+                { notes: [[0, 12, '1'], [1, 14, '3']], label: 'E5 (6:12 + 5:14 · E–B)' },
+              ],
+            }
+          ),
+          createExercise(
+            '4ths — inverted 5ths (same-fret double-stops)',
+            78,
+            'Play 4ths across adjacent strings (same fret on strings 4–3; +1 fret on strings 3–2 for the B-string shift).',
+            'G–C · A–D · B–E · D–G · D–G (B-shift)',
+            '5/5 · 7/7 · 9/9 · 12/12 · 3:7/2:8',
+            [5, 7, 8, 9, 12],
+            [2, 3, 4],
+            {
+              displayMode: 'step',
+              defaultLabel: 1,
+              steps: [
+                { notes: [[2, 5, '1'], [3, 5, '1']], label: '5/5 · G–C (inverted C5 · same fret)' },
+                { notes: [[2, 7, '1'], [3, 7, '1']], label: '7/7 · A–D (inverted D5 · same fret)' },
+                { notes: [[2, 9, '1'], [3, 9, '1']], label: '9/9 · B–E (inverted E5 · same fret)' },
+                { notes: [[2, 12, '1'], [3, 12, '1']], label: '12/12 · D–G (inverted G5 · same fret)' },
+                { notes: [[3, 7, '1'], [4, 8, '2']], label: '3:7 / 2:8 · D–G (B-string +1 fret shift)' },
+              ],
+            }
+          ),
         ]
       ),
     ],
@@ -401,14 +529,65 @@ export const phases = [
     lessons: [
       createLesson(
         '2.1',
-        'The 7 Diatonic Triads',
+        'Building Triads: Major, Minor & Diminished',
+        'Ch 3 · Stacking 3rds to form chords',
+        [
+          'A triad (3-note chord) is built by stacking two 3rds from a root note: skip a scale note, take the 3rd, skip one, take the 5th (1–3–5).',
+          'Major = Major 3rd + Minor 3rd (4 + 3 frets, bright); Minor = Minor 3rd + Major 3rd (3 + 4 frets, moody); Diminished = Minor 3rd + Minor 3rd (3 + 3 frets, tense).',
+          'On the same root, turning Major → Minor drops the 3rd by 1 fret; turning Minor → Diminished drops the 5th by 1 fret too.',
+        ],
+        'Same root (G on strings 4–3–2):\nMajor (1–3–5):       5–4–3  (G–B–D · Maj 3rd + min 3rd)\nMinor (1–♭3–5):      5–3–3  (G–B♭–D · 3rd drops 1 fret)\nDiminished (1–♭3–♭5): 5–3–2  (G–B♭–D♭ · 5th drops 1 fret too)',
+        'Play G → Gm → G° slowly on strings 4–3–2 and listen to how moving a single finger changes the entire mood.',
+        'Switch smoothly between Major, Minor, and Diminished triads on G, then hear the first Major (G), Minor (Am), and Diminished (F♯°) triads from G major.',
+        [
+          createExercise(
+            'Major → Minor → Diminished on G (4–3–2)',
+            66,
+            'Keep the root G anchored at 4:5 and lower one note at a time: Major (5–4–3) → Minor (5–3–3) → Diminished (5–3–2).',
+            'G major · G minor · G diminished',
+            '5-4-3 → 5-3-3 → 5-3-2',
+            [2, 3, 4, 5],
+            [2, 3, 4],
+            {
+              displayMode: 'step',
+              defaultLabel: 0,
+              steps: [
+                { notes: [[2, 5, '3'], [3, 4, '2'], [4, 3, '1']], label: 'G major (5–4–3 · 1–3–5 · bright)' },
+                { notes: [[2, 5, '3'], [3, 3, '1'], [4, 3, '1']], label: 'G minor (5–3–3 · 1–♭3–5 · 3rd −1 fret)' },
+                { notes: [[2, 5, '3'], [3, 3, '2'], [4, 2, '1']], label: 'G diminished (5–3–2 · 1–♭3–♭5 · 5th −1 fret)' },
+              ],
+            }
+          ),
+          createExercise(
+            'First 3 qualities inside G major (G, Am, F♯°)',
+            68,
+            'Stack two 3rds using only G-major scale notes: degree 1 builds Major (G), degree 2 builds Minor (Am), degree 7 builds Diminished (F♯°).',
+            'G (Major) · Am (Minor) · F♯° (Diminished)',
+            '5-4-3 · 7-5-5 · 4-2-1',
+            [1, 2, 3, 4, 5, 7],
+            [2, 3, 4],
+            {
+              displayMode: 'step',
+              defaultLabel: 1,
+              steps: [
+                { notes: [[2, 5, '3'], [3, 4, '2'], [4, 3, '1']], label: 'Degree 1 · G major (G–B–D · WW + WH)' },
+                { notes: [[2, 7, '3'], [3, 5, '1'], [4, 5, '1']], label: 'Degree 2 · A minor (A–C–E · WH + WW)' },
+                { notes: [[2, 4, '3'], [3, 2, '2'], [4, 1, '1']], label: 'Degree 7 · F♯ dim (F♯–A–C · HW + WH)' },
+              ],
+            }
+          ),
+        ]
+      ),
+      createLesson(
+        '2.2',
+        'The 7 Major-Scale Triads & Roman Numerals',
         'Ch 3 · Harmonizing the major scale',
         [
-          'Stack two 3rds from each scale note (1–3–5) to build all 7 chords of a key.',
-          'Every major key yields the exact same formula: I IV V major · ii iii vi minor · vii° diminished.',
+          'Roman numerals name each chord by its scale degree: UPPERCASE = Major (I, IV, V), lowercase = Minor (ii, iii, vi), lowercase + ° = Diminished (vii°).',
+          'Because every major scale has the exact same W–W–H–W–W–W–H spacing, stacking two 3rds on each note always yields: I IV V major · ii iii vi minor · vii° diminished.',
           'Three-string triads stay crystal clear above bass and keys.',
         ],
-        'G major family (strings 4–3–2)\nI   ii  iii IV  V   vi  vii°\nG   Am  Bm  C   D   Em  F♯°',
+        'G major chord family (strings 4–3–2)\nI    ii   iii  IV   V    vi   vii°\nG    Am   Bm   C    D    Em   F♯°\nMaj  min  min  Maj  Maj  min  dim',
         'Mute strings 6, 5, and 1 lightly so only the three triad notes speak.',
         'Play all seven G-major triads ascending on strings 4–3–2 while naming each Roman numeral.',
         [
@@ -477,8 +656,8 @@ export const phases = [
         ]
       ),
       createLesson(
-        '2.2',
-        'CAGED I — Five Major Forms',
+        '2.3',
+        'CAGED I — Five Major Forms & Inversions',
         'Ch 4 · Major CAGED forms',
         [
           'The five open chord shapes (C–A–G–E–D) tile the entire neck in C-A-G-E-D order.',
@@ -564,8 +743,8 @@ export const phases = [
         ]
       ),
       createLesson(
-        '2.3',
-        'CAGED II — Minor Forms & Double-Stops',
+        '2.4',
+        'CAGED II — Five Minor Forms & Double-Stops',
         'Ch 4 · Minor CAGED forms',
         [
           'Lower any major chord’s 3rd by one fret (3 → ♭3) to turn it minor.',
@@ -636,18 +815,37 @@ export const phases = [
         ]
       ),
       createLesson(
-        '2.4',
-        'Lush Chords — 7ths, 9ths & Sus',
-        'Ch 5 · Extensions and chord color',
+        '2.5',
+        '7th Chords — maj7, m7, dom7 & m7♭5',
+        'Ch 5 · Adding 7ths to major scale chords',
         [
-          'Adding the 7th turns plain triads into dreamy maj7, warm m7, and tension-filled dominant 7/9 chords.',
-          'Sus2 and sus4 temporarily replace the 3rd with 2 or 4, creating melody inside a single chord.',
+          'Stack one more 3rd on top of a triad (1–3–5–7) to turn plain chords into dreamy maj7, warm m7, tension-filled dom7, or dark m7♭5.',
+          'On the same root (G), lowering one note at a time walks through all four types: Gmaj7 → G7 (7→♭7) → Gm7 (3→♭3) → Gm7♭5 (5→♭5).',
           'Pluck the bass note with your thumb and upper notes with your fingers for an R&B piano attack.',
         ],
-        'Gmaj7  3-x-4-4-3-x\nAm7    5-x-5-5-5-x\nCmaj7  x-3-5-4-5-x\nD9     x-5-4-5-5-5',
+        'One-note-at-a-time on G:\nGmaj7  3-x-4-4-3-x (1 3 5 7)\nG7     3-x-3-4-3-x (1 3 5 ♭7)\nGm7    3-x-3-3-3-x (1 ♭3 5 ♭7)\nGm7♭5  3-x-3-3-2-x (1 ♭3 ♭5 ♭7)',
         'Use thumb for the lowest string and index/middle/ring for the upper strings—pluck them together smoothly.',
-        'Play the four R&B 7th/9th shapes and the Dsus2→D→Dsus4 move cleanly without string buzz.',
+        'Walk Gmaj7 → G7 → Gm7 → Gm7♭5 on the same root, then play the R&B turnaround in G major.',
         [
+          createExercise(
+            'Four 7th chord types on G (one-fret shifts)',
+            66,
+            'Watch one note drop a fret at a time to morph Gmaj7 → G7 → Gm7 → Gm7♭5.',
+            'Gmaj7 · G7 · Gm7 · Gm7♭5',
+            '3-x-4-4-3 → 3-x-3-4-3 → 3-x-3-3-3 → 3-x-3-3-2',
+            [2, 3, 4],
+            [0, 2, 3, 4],
+            {
+              displayMode: 'step',
+              defaultLabel: 0,
+              steps: [
+                { notes: [[0, 3, '1'], [2, 4, '3'], [3, 4, '4'], [4, 3, '2']], label: 'Gmaj7 (1–7–3–5 · dreamy)' },
+                { notes: [[0, 3, '1'], [2, 3, '2'], [3, 4, '3'], [4, 3, '1']], label: 'G7 (7 → ♭7 · dominant tension)' },
+                { notes: [[0, 3, '2'], [2, 3, '3'], [3, 3, '3'], [4, 3, '3']], label: 'Gm7 (3 → ♭3 · warm minor 7)' },
+                { notes: [[0, 3, '2'], [2, 3, '3'], [3, 3, '4'], [4, 2, '1']], label: 'Gm7♭5 (5 → ♭5 · half-diminished)' },
+              ],
+            }
+          ),
           createExercise(
             'Four essential R&B 7th & 9th grips',
             70,
@@ -668,6 +866,41 @@ export const phases = [
             }
           ),
           createExercise(
+            'R&B turnaround (I∆–iii7–vi7–ii7–V9)',
+            74,
+            'Connect five lush R&B chords in G major: Gmaj7 → Bm7 → Em7 → Am7 → D9.',
+            'Gmaj7 · Bm7 · Em7 · Am7 · D9',
+            '3 → 7 → 7 → 5 → 5',
+            [3, 4, 5, 7, 8, 9],
+            [0, 1, 2, 3, 4, 5],
+            {
+              displayMode: 'step',
+              defaultLabel: 1,
+              steps: [
+                { notes: [[0, 3, '1'], [2, 4, '3'], [3, 4, '4'], [4, 3, '2']], label: 'I∆ · Gmaj7' },
+                { notes: [[0, 7, '2'], [2, 7, '3'], [3, 7, '3'], [4, 7, '3']], label: 'iii7 · Bm7' },
+                { notes: [[1, 7, '1'], [2, 9, '3'], [3, 7, '1'], [4, 8, '2']], label: 'vi7 · Em7' },
+                { notes: [[0, 5, '2'], [2, 5, '3'], [3, 5, '3'], [4, 5, '3']], label: 'ii7 · Am7' },
+                { notes: [[1, 5, '2'], [2, 4, '1'], [3, 5, '3'], [4, 5, '3'], [5, 5, '3']], label: 'V9 · D9' },
+              ],
+            }
+          ),
+        ]
+      ),
+      createLesson(
+        '2.6',
+        '2nds/9ths, 4ths/11ths & 6th Chords',
+        'Ch 5 · Sus, add9, and 6th shuffles',
+        [
+          'Sus2 and sus4 temporarily replace the 3rd with the 2nd or 4th, creating shimmer and melody inside a single chord.',
+          'Add9 keeps the 3rd and adds the 2nd an octave higher (the 9th) for wide, acoustic pop/R&B sparkle.',
+          'Adding the 6th to a 5th power chord creates the classic rock-and-roll and blues shuffle groove.',
+        ],
+        'Sus2:  1 – 2 – 5 (3rd replaced by 2)\nSus4:  1 – 4 – 5 (3rd replaced by 4)\nAdd9:  1 – 3 – 5 – 9 (3rd kept + 9th added)\n6th:   1 – 3 – 5 – 6 (or 5th ↔ 6th shuffle)',
+        'Keep your anchor fingers planted and move only the single melody finger (0 → 2 → 3 → 2 on Dsus, or fret 2 ↔ 4 on the blues shuffle).',
+        'Play Dsus2→D→Dsus4, strum Cadd9/Gadd9/G6, and groove the A5↔A6 blues shuffle.',
+        [
+          createExercise(
             'Sus2 → Major → Sus4 (D chord)',
             78,
             'Keep the D shape anchored and move only the top string (0 → 2 → 3 → 2) to hear sus2 and sus4.',
@@ -687,22 +920,40 @@ export const phases = [
             }
           ),
           createExercise(
-            'R&B turnaround (I∆–iii7–vi7–ii7–V9)',
-            74,
-            'Connect five lush R&B chords in G major: Gmaj7 → Bm7 → Em7 → Am7 → D9.',
-            'Gmaj7 · Bm7 · Em7 · Am7 · D9',
-            '3 → 7 → 7 → 5 → 5',
-            [3, 4, 5, 7, 8, 9],
+            'Add9 & 6th color chords (Gadd9, Cadd9, G6)',
+            72,
+            'Hear how adding a 9th or 6th opens up plain major chords without muddiness.',
+            'Gadd9 · Cadd9 · G6 · C6',
+            'open-ringing color grips',
+            [0, 1, 2, 3, 4],
             [0, 1, 2, 3, 4, 5],
             {
               displayMode: 'step',
               defaultLabel: 1,
               steps: [
-                { notes: [[0, 3, '1'], [2, 4, '3'], [3, 4, '4'], [4, 3, '2']], label: 'I∆ · Gmaj7' },
-                { notes: [[0, 7, '2'], [2, 7, '3'], [3, 7, '3'], [4, 7, '3']], label: 'iii7 · Bm7' },
-                { notes: [[1, 7, '1'], [2, 9, '3'], [3, 7, '1'], [4, 8, '2']], label: 'vi7 · Em7' },
-                { notes: [[0, 5, '2'], [2, 5, '3'], [3, 5, '3'], [4, 5, '3']], label: 'ii7 · Am7' },
-                { notes: [[1, 5, '2'], [2, 4, '1'], [3, 5, '3'], [4, 5, '3'], [5, 5, '3']], label: 'V9 · D9' },
+                { notes: [[0, 3, '2'], [1, 2, '1'], [2, 0, '0'], [3, 2, '3'], [4, 3, '4']], label: 'Gadd9 (A on 3:2 = 9th)' },
+                { notes: [[1, 3, '2'], [2, 2, '1'], [3, 0, '0'], [4, 3, '3'], [5, 3, '4']], label: 'Cadd9 (D on 2:3 = 9th)' },
+                { notes: [[0, 3, '2'], [2, 2, '1'], [3, 4, '4'], [4, 3, '3']], label: 'G6 (E on 4:2 = 6th)' },
+                { notes: [[1, 3, '3'], [2, 2, '2'], [3, 2, '2'], [4, 1, '1']], label: 'C6 (A on 3:2 = 6th)' },
+              ],
+            }
+          ),
+          createExercise(
+            '5th-to-6th blues shuffle (A5 ↔ A6 · D5 ↔ D6)',
+            92,
+            'Alternate between the 5th (fret 2) and 6th (fret 4) against an open bass string for the classic blues/rock shuffle.',
+            'A5 · A6 · D5 · D6',
+            '5:0 + 4:2↔4 · 4:0 + 3:2↔4',
+            [0, 2, 4],
+            [1, 2, 3],
+            {
+              displayMode: 'step',
+              defaultLabel: 1,
+              steps: [
+                { notes: [[1, 0, '0'], [2, 2, '1']], label: 'A5 (A + E · 5th)' },
+                { notes: [[1, 0, '0'], [2, 4, '3']], label: 'A6 (A + F♯ · 6th)' },
+                { notes: [[2, 0, '0'], [3, 2, '1']], label: 'D5 (D + A · 5th)' },
+                { notes: [[2, 0, '0'], [3, 4, '3']], label: 'D6 (D + B · 6th)' },
               ],
             }
           ),
@@ -860,52 +1111,33 @@ export const phases = [
       ),
       createLesson(
         '3.3',
-        'Borrowed Chords & Passing Motion',
-        'Ch 8–10 · Secondary dominants & color chords',
+        'Key Changes, Borrowed Chords & Circle of Fifths',
+        'Ch 8 · Modal interchange & circle progressions',
         [
-          'A secondary dominant turns a minor chord into a dominant 7 to pull strongly into the next chord (E7 → Am).',
-          'Borrowing iv minor (Cm in G major) or ♭VI (A♭maj7 in C major, like Meet Me in Amsterdam) adds bittersweet R&B nostalgia.',
-          'A diminished-7 chord bridges two chords a whole step apart with smooth 1-fret chromatic motion.',
+          'Modal interchange borrows chords from the parallel minor key (like iv minor Cm in G major, or ♭VI A♭maj7 in C major) for bittersweet R&B nostalgia.',
+          'Circle-of-fourths progressions (vi → ii → V → I, e.g. Em7 → Am7 → D7 → Gmaj7) move root-to-root in smooth 4th leaps that feel inevitable.',
+          'Switching tonics within the same scale or sliding the entire progression up a step creates instant song lift.',
         ],
-        'Secondary dominant: C → E7 → Am\nHeartbreak minor iv: G → B7 → C → Cm → G\nRINI climax (key C): Cmaj7 → Fmaj9 → Am9 → A♭maj7',
-        'Keep your fingers close to the strings so you hear the single inner note sliding down by one fret.',
-        'Play G–B7–C–Cm–G and the Meet Me in Amsterdam A♭maj7 borrowed chord smoothly.',
+        'Borrowed minor iv:  G → C → Cm → G  (IV → iv → I)\nRINI borrowed ♭VI:  Cmaj7 → Fmaj9 → Am9 → A♭maj7\nCircle of 4ths:     Em7 → Am7 → D7 → Gmaj7  (vi → ii → V → I)',
+        'Keep your fingers close to the strings so you hear the single inner note sliding down by one fret (E → E♭ in C → Cm).',
+        'Play the borrowed iv move, the Meet Me in Amsterdam A♭maj7 progression, and the circle-of-fourths turnaround.',
         [
           createExercise(
-            'Heartbreak borrowed iv (G → B7 → C → Cm)',
+            'Borrowed minor iv (G → C → Cm → G)',
             70,
-            'Hear B7 pull into C, then watch the E drop one fret to E♭ (C → Cm) before resolving home to G.',
-            'I · III7 · IV · iv · I',
-            'G → B7 → C → Cm → G',
-            [3, 4, 5, 7, 8, 9, 10],
-            [0, 1, 2, 3, 4, 5],
+            'Watch the major 3rd of C (E on G:9) drop one fret to E♭ (G:8) to borrow iv minor before resolving home to G.',
+            'I · IV · iv · I',
+            'G → C → Cm → G',
+            [3, 4, 5, 8, 9, 10],
+            [0, 1, 2, 3, 4],
             {
               displayMode: 'step',
               defaultLabel: 1,
               steps: [
                 { notes: [[0, 3, '1'], [1, 5, '3'], [2, 5, '4'], [3, 4, '2'], [4, 3, '1']], label: 'I · G major' },
-                { notes: [[0, 7, '1'], [1, 9, '3'], [2, 7, '1'], [3, 8, '2'], [4, 7, '1']], label: 'III7 · B7 (secondary pull)' },
                 { notes: [[0, 8, '1'], [1, 10, '3'], [2, 10, '4'], [3, 9, '2'], [4, 8, '1']], label: 'IV · C major (E on G:9)' },
-                { notes: [[0, 8, '1'], [1, 10, '3'], [2, 10, '4'], [3, 8, '1'], [4, 8, '1']], label: 'iv · C minor (E♭ on G:8 · −1 fret)' },
-              ],
-            }
-          ),
-          createExercise(
-            'Diminished walk-up (C∆ → C♯°7 → Dm7 → Em7)',
-            74,
-            'Classic R&B/gospel passing move: insert a diminished-7 chord on the fret right between C and Dm7.',
-            'I∆ · ♯I°7 · ii7 · iii7',
-            '3 → 4 → 5 → 7',
-            [3, 4, 5, 6, 7, 8, 9],
-            [1, 2, 3, 4],
-            {
-              displayMode: 'step',
-              defaultLabel: 1,
-              steps: [
-                { notes: [[1, 3, '1'], [2, 5, '3'], [3, 4, '2'], [4, 5, '4']], label: 'I∆ · Cmaj7 (5:3)' },
-                { notes: [[1, 4, '2'], [2, 5, '3'], [3, 3, '1'], [4, 5, '4']], label: '♯I°7 · C♯dim7 (5:4 · chromatic bridge)' },
-                { notes: [[1, 5, '1'], [2, 7, '3'], [3, 5, '1'], [4, 6, '2']], label: 'ii7 · Dm7 (5:5)' },
-                { notes: [[1, 7, '1'], [2, 9, '3'], [3, 7, '1'], [4, 8, '2']], label: 'iii7 · Em7 (5:7)' },
+                { notes: [[0, 8, '1'], [1, 10, '3'], [2, 10, '4'], [3, 8, '1'], [4, 8, '1']], label: 'iv · C minor (E♭ on G:8 · borrowed)' },
+                { notes: [[0, 3, '1'], [1, 5, '3'], [2, 5, '4'], [3, 4, '2'], [4, 3, '1']], label: 'I · G major (resolve)' },
               ],
             }
           ),
@@ -925,6 +1157,97 @@ export const phases = [
                 { notes: [[1, 8, '2'], [2, 7, '1'], [3, 9, '4'], [4, 8, '3']], label: 'IV9 · Fmaj9' },
                 { notes: [[1, 12, '2'], [2, 10, '1'], [3, 12, '3'], [4, 12, '4']], label: 'vi9 · Am9' },
                 { notes: [[1, 11, '1'], [2, 13, '3'], [3, 12, '2'], [4, 13, '4']], label: '♭VI∆ · A♭maj7 (borrowed from C minor)' },
+              ],
+            }
+          ),
+          createExercise(
+            'Circle-of-fourths turnaround (Em7 → Am7 → D7 → Gmaj7)',
+            74,
+            'Follow the Circle of Fourths back to home base: vi7 → ii7 → V7 → I∆ in G major.',
+            'vi7 · ii7 · V7 · I∆',
+            'Em7 → Am7 → D7 → Gmaj7',
+            [3, 4, 5, 7, 8, 9],
+            [0, 1, 2, 3, 4],
+            {
+              displayMode: 'step',
+              defaultLabel: 1,
+              steps: [
+                { notes: [[1, 7, '1'], [2, 9, '3'], [3, 7, '1'], [4, 8, '2']], label: 'vi7 · Em7 (5:7)' },
+                { notes: [[0, 5, '2'], [2, 5, '3'], [3, 5, '3'], [4, 5, '3']], label: 'ii7 · Am7 (6:5)' },
+                { notes: [[1, 5, '1'], [2, 7, '3'], [3, 5, '1'], [4, 7, '4']], label: 'V7 · D7 (5:5 · dominant pull)' },
+                { notes: [[0, 3, '1'], [2, 4, '3'], [3, 4, '4'], [4, 3, '2']], label: 'I∆ · Gmaj7 (6:3 · home)' },
+              ],
+            }
+          ),
+        ]
+      ),
+      createLesson(
+        '3.4',
+        'Dominant Function, Voice Leading & Passing Chords',
+        'Ch 9–10 · Secondary dominants, dim7 & aug',
+        [
+          'A secondary dominant turns a diatonic minor chord into a dominant 7th to pull strongly into the next chord (B7 → Em, or E7 → Am).',
+          'A diminished-7 chord bridges two chords a whole step apart with smooth 1-fret chromatic motion (Cmaj7 → C♯°7 → Dm7).',
+          'An augmented chord raises the 5th by 1 fret (C → C+ → Am) to create a rising inner-voice melody line.',
+        ],
+        'Secondary dominant:  G → B7 → Em → C  (V7/vi pulls to Em)\nDiminished bridge:   Cmaj7 → C♯°7 → Dm7 → Em7\nAugmented climb:     C (G) → C+ (G♯) → Am (A)',
+        'Listen to the single moving guide tone in each exercise—that 1-fret voice leading is what makes chords glide together.',
+        'Play a secondary dominant (B7 → Em), a diminished-7 walk-up, and an augmented voice-leading climb.',
+        [
+          createExercise(
+            'Secondary dominant pull (G → B7 → Em → C)',
+            72,
+            'Turn iii (Bm) into B7 (V7 of Em) and hear its raised D♯ pull magnetically into E minor.',
+            'I · III7 (V7/vi) · vi · IV',
+            'G → B7 → Em → C',
+            [3, 4, 5, 7, 8, 9, 10],
+            [0, 1, 2, 3, 4],
+            {
+              displayMode: 'step',
+              defaultLabel: 1,
+              steps: [
+                { notes: [[0, 3, '1'], [1, 5, '3'], [2, 5, '4'], [3, 4, '2'], [4, 3, '1']], label: 'I · G major' },
+                { notes: [[0, 7, '1'], [1, 9, '3'], [2, 7, '1'], [3, 8, '2'], [4, 7, '1']], label: 'III7 · B7 (D♯ on G:8 pulls to E!)' },
+                { notes: [[1, 7, '1'], [2, 9, '3'], [3, 9, '4'], [4, 8, '2']], label: 'vi · Em (resolution)' },
+                { notes: [[0, 8, '1'], [1, 10, '3'], [2, 10, '4'], [3, 9, '2'], [4, 8, '1']], label: 'IV · C major' },
+              ],
+            }
+          ),
+          createExercise(
+            'Diminished-7 walk-up (C∆ → C♯°7 → Dm7 → Em7)',
+            74,
+            'Classic R&B/gospel passing move: insert a diminished-7 chord on the fret right between C and Dm7.',
+            'I∆ · ♯I°7 · ii7 · iii7',
+            '3 → 4 → 5 → 7',
+            [3, 4, 5, 6, 7, 8, 9],
+            [1, 2, 3, 4],
+            {
+              displayMode: 'step',
+              defaultLabel: 1,
+              steps: [
+                { notes: [[1, 3, '1'], [2, 5, '3'], [3, 4, '2'], [4, 5, '4']], label: 'I∆ · Cmaj7 (5:3)' },
+                { notes: [[1, 4, '2'], [2, 5, '3'], [3, 3, '1'], [4, 5, '4']], label: '♯I°7 · C♯dim7 (5:4 · chromatic bridge)' },
+                { notes: [[1, 5, '1'], [2, 7, '3'], [3, 5, '1'], [4, 6, '2']], label: 'ii7 · Dm7 (5:5)' },
+                { notes: [[1, 7, '1'], [2, 9, '3'], [3, 7, '1'], [4, 8, '2']], label: 'iii7 · Em7 (5:7)' },
+              ],
+            }
+          ),
+          createExercise(
+            'Augmented voice leading (C → C+ → Am → F)',
+            70,
+            'Watch the G string climb chromatically one fret per chord: open G (C) → G♯ (C+) → A (Am) → F.',
+            'C · C+ · Am · F',
+            'G string: 0 → 1 → 2',
+            [0, 1, 2, 3],
+            [1, 2, 3, 4, 5],
+            {
+              displayMode: 'step',
+              defaultLabel: 1,
+              steps: [
+                { notes: [[1, 3, '3'], [2, 2, '2'], [3, 0, '0'], [4, 1, '1']], label: 'C major (G on 3:0)' },
+                { notes: [[1, 3, '3'], [2, 2, '2'], [3, 1, '1'], [4, 1, '1']], label: 'C+ augmented (G♯ on 3:1 · +1 fret)' },
+                { notes: [[1, 0, '0'], [2, 2, '2'], [3, 2, '3'], [4, 1, '1']], label: 'Am (A on 3:2 · +1 fret)' },
+                { notes: [[2, 3, '3'], [3, 2, '2'], [4, 1, '1'], [5, 1, '1']], label: 'F major (settle)' },
               ],
             }
           ),
@@ -1354,29 +1677,54 @@ export const foundationHelp = {
 
 export const lessonQuestionBanks = {
   '1.6': [
-    ['interval', 'What is the fret pattern of a major scale?', 'Whole, whole, half, whole, whole, whole, half.'],
-    ['interval', 'From a root, which interval makes the classic power-chord shape?', 'The perfect 5th.'],
-    ['interval', 'How much separates a major 3rd from a minor 3rd?', 'One fret.'],
+    ['major scale', 'What is the fret spacing formula of every major scale?', 'Whole, whole, half, whole, whole, whole, half (W–W–H–W–W–W–H).'],
+    ['major scale', 'How many strings do you need for one clean octave of the major scale?', 'Just 3 strings (8 notes: 1–2–3–4–5–6–7–1).'],
+    ['major scale', 'What happens to the 3-string scale shape whenever it crosses onto the B string?', 'Notes on the B string shift up by 1 fret.'],
+  ],
+  '1.7': [
+    ['intervals', 'From string 6, where is the 4th interval?', 'Directly over 1 string on the same fret.'],
+    ['intervals', 'From string 6, where is the 7th interval?', 'Over 2 strings and up 1 fret (one fret shy of the octave).'],
+    ['intervals', 'How do you find ♭3 or ♭7 from a Major 3rd or Major 7th?', 'Lower the major interval by 1 fret.'],
+  ],
+  '1.8': [
+    ['3rds', 'In a major scale, when is a harmonized 3rd Major vs. Minor?', 'WW (no half step) = Major 3rd (−1 fret); WH or HW = Minor 3rd (−2 frets).'],
+    ['6ths', 'What interval do you get when you flip a 3rd upside down?', 'A 6th (3 + 6 = 9): Major 3rd flips to Minor 6th, Minor 3rd flips to Major 6th.'],
+    ['6ths', 'On strings 3 & 1, how do Major 6th and Minor 6th shapes look?', 'Major 6th = same fret; Minor 6th = 1 fret back on the high e string.'],
+  ],
+  '1.9': [
+    ['5ths', 'From string 6, where is the Perfect 5th (power chord)?', 'Over 1 string and up 2 frets.'],
+    ['4ths', 'What interval do you get when you flip a 5th upside down?', 'A Perfect 4th (5 + 4 = 9).'],
+    ['4ths', 'How do inverted 5ths (4ths) sit on adjacent strings?', 'On the exact same fret—except +1 fret when crossing onto the B string.'],
   ],
   '2.1': [
-    ['chord family', 'Which three chord numbers are major in every major key?', 'I, IV, and V.'],
-    ['chord family', 'Which three chord numbers are minor in a major key?', 'ii, iii, and vi.'],
-    ['chord family', 'What quality belongs to vii?', 'Diminished: vii°.'],
+    ['triads', 'How do you build a 3-note triad from a root note?', 'Stack two 3rds: 1–3–5 (skip a scale note, take the 3rd, skip one, take the 5th).'],
+    ['triads', 'What turns a Major triad into a Minor triad on the same root?', 'Lower the 3rd by 1 fret (Major 3rd + Minor 3rd → Minor 3rd + Major 3rd).'],
+    ['triads', 'What turns a Minor triad into a Diminished triad?', 'Also lower the 5th by 1 fret (two stacked Minor 3rds: 1–♭3–♭5).'],
   ],
   '2.2': [
+    ['chord family', 'Which three Roman numerals are Major (UPPERCASE) in every major key?', 'I, IV, and V.'],
+    ['chord family', 'Which three Roman numerals are Minor (lowercase) in every major key?', 'ii, iii, and vi.'],
+    ['chord family', 'What quality belongs to degree 7 (vii°)?', 'Diminished: vii° (Minor 3rd + Minor 3rd).'],
+  ],
+  '2.3': [
     ['CAGED', 'Name the five forms in their repeating order.', 'C, A, G, E, D.'],
     ['CAGED', 'What acts as the movable nut in a barre chord?', 'Your index-finger barre.'],
     ['CAGED', 'Why use a partial CAGED shape?', 'It keeps the useful chord tones while reducing fatigue and muddiness.'],
   ],
-  '2.3': [
-    ['minor CAGED', 'How do you turn a major shape into minor?', 'Lower its major 3rd by one fret.'],
+  '2.4': [
+    ['minor CAGED', 'How do you turn a major CAGED shape into minor?', 'Lower its major 3rd by one fret.'],
     ['minor CAGED', 'Which three minor forms are the main workhorses?', 'Em, Am, and Dm forms.'],
     ['minor CAGED', 'What scale overlaps a minor CAGED chord?', 'The minor pentatonic scale.'],
   ],
-  '2.4': [
-    ['chord color', 'What four notes spell a major-7 chord?', '1, 3, 5, 7.'],
-    ['chord color', 'What changes when a chord becomes sus2 or sus4?', 'The 3rd is replaced by the 2nd or 4th.'],
-    ['chord color', 'Which chord creates dominant tension?', 'V7: 1, 3, 5, ♭7.'],
+  '2.5': [
+    ['7th chords', 'What four notes spell a major-7 chord (maj7)?', '1, 3, 5, 7.'],
+    ['7th chords', 'How do you turn maj7 into a dominant 7th (7)?', 'Lower the 7th by one fret (7 → ♭7).'],
+    ['7th chords', 'What changes from m7 to m7♭5?', 'Lower the 5th by one fret (1, ♭3, ♭5, ♭7).'],
+  ],
+  '2.6': [
+    ['sus chords', 'What changes when a chord becomes sus2 or sus4?', 'The 3rd is replaced by the 2nd or 4th.'],
+    ['add9', 'How does add9 differ from sus2?', 'Add9 keeps the 3rd and adds the 2nd an octave higher (the 9th).'],
+    ['6th shuffle', 'Which two intervals alternate in a classic blues shuffle?', 'The 5th and the 6th (2 frets higher).'],
   ],
   '3.1': [
     ['numbers', 'Transpose I–V–vi–IV from G to C.', 'C–G–Am–F.'],
@@ -1389,9 +1737,14 @@ export const lessonQuestionBanks = {
     ['modes', 'How are a major key and its relative minor positioned?', 'The relative-minor root is three frets below the major root.'],
   ],
   '3.3': [
-    ['harmonic motion', 'What does a secondary dominant do?', 'It acts as V7 of the next chord and pulls strongly toward it.'],
-    ['harmonic motion', 'What is the borrowed-minor-IV move in C?', 'C–F–Fm–C.'],
-    ['harmonic motion', 'What can connect two chord roots a whole step apart?', 'A diminished-7 chord on the fret between them.'],
+    ['modal interchange', 'What is the borrowed-minor-iv move in G major?', 'G → C → Cm → G (borrowing Cm from G minor).'],
+    ['circle of 4ths', 'What is the classic vi–ii–V–I turnaround in G major?', 'Em7 → Am7 → D7 → Gmaj7.'],
+    ['borrowed ♭VI', 'In C major, which borrowed chord gives Meet Me in Amsterdam its climax?', 'A♭maj7 (♭VI borrowed from C minor).'],
+  ],
+  '3.4': [
+    ['dominant function', 'What does a secondary dominant do?', 'It acts as V7 of the next chord and pulls strongly toward it (e.g. B7 → Em).'],
+    ['passing chords', 'What can connect two chord roots a whole step apart?', 'A diminished-7 chord on the fret between them.'],
+    ['augmented', 'How do you turn a major triad into an augmented chord?', 'Raise the 5th by one fret (e.g. G → G♯ in C → C+).'],
   ],
   '4.1': [
     ['pentatonic', 'With Pattern 1, index finger on A gives which scale?', 'A minor pentatonic.'],
@@ -1474,7 +1827,7 @@ export const lessonFretQuizzes = {
       answer: 'D on the high e (1st) string, fret 10 (+3 frets · B-string shift).',
     },
   ],
-  '1.6': [
+  '1.7': [
     {
       anchor: [0, 3],
       target: [0, 5],
@@ -1486,8 +1839,15 @@ export const lessonFretQuizzes = {
       anchor: [0, 3],
       target: [1, 2],
       prompt: 'From G (string 6, fret 3), click the Major 3rd.',
-      hint: '3rd (WW): over 1 string and back 1 fret.',
+      hint: '3rd: over 1 string and back 1 fret.',
       answer: 'B on string 5, fret 2 (over 1 string, −1 fret).',
+    },
+    {
+      anchor: [0, 3],
+      target: [1, 1],
+      prompt: 'From G (string 6, fret 3), click the ♭3 (Minor 3rd).',
+      hint: '♭3: one fret below the Major 3rd (over 1 string, −2 frets).',
+      answer: 'B♭ on string 5, fret 1 (over 1 string, −2 frets).',
     },
     {
       anchor: [0, 3],
@@ -1513,9 +1873,25 @@ export const lessonFretQuizzes = {
     {
       anchor: [0, 3],
       target: [2, 4],
-      prompt: 'From G (string 6, fret 3), click the 7th interval.',
+      prompt: 'From G (string 6, fret 3), click the Major 7th.',
       hint: '7th: over 2 strings and up 1 fret (one fret shy of the octave).',
       answer: 'F♯ on string 4, fret 4 (over 2 strings, +1 fret).',
+    },
+    {
+      anchor: [0, 3],
+      target: [2, 3],
+      prompt: 'From G (string 6, fret 3), click the ♭7 (Dominant 7th).',
+      hint: '♭7: over 2 strings on the exact same fret.',
+      answer: 'F on string 4, fret 3 (over 2 strings, same fret).',
+    },
+  ],
+  '1.8': [
+    {
+      anchor: [0, 3],
+      target: [1, 2],
+      prompt: 'In G major, click the harmonized 3rd above G (string 6, fret 3).',
+      hint: 'G → A → B is W–W (no H), so go over 1 string and back 1 fret (Major 3rd).',
+      answer: 'B on string 5, fret 2 (Major 3rd · back 1 fret).',
     },
     {
       anchor: [0, 5],
@@ -1539,18 +1915,55 @@ export const lessonFretQuizzes = {
       answer: 'E on string 5, fret 7 (Major 3rd · back 1 fret).',
     },
     {
-      anchor: [0, 10],
-      target: [1, 9],
-      prompt: 'In G major, click the harmonized 3rd above D (string 6, fret 10).',
-      hint: 'D → E → F♯ is W–W (no H), so go over 1 string and back 1 fret (Major 3rd).',
-      answer: 'F♯ on string 5, fret 9 (Major 3rd · back 1 fret).',
+      anchor: [3, 5],
+      target: [5, 5],
+      prompt: 'In G major, click the Major 6th above C (string 3, fret 5) on the high e string.',
+      hint: 'On strings 3 & 1, a Major 6th sits on the exact same fret.',
+      answer: 'A on string 1, fret 5 (Major 6th · same fret).',
+    },
+    {
+      anchor: [3, 9],
+      target: [5, 8],
+      prompt: 'In G major, click the Minor 6th above E (string 3, fret 9) on the high e string.',
+      hint: 'On strings 3 & 1, a Minor 6th steps back 1 fret on high e.',
+      answer: 'C on string 1, fret 8 (Minor 6th · −1 fret).',
+    },
+  ],
+  '1.9': [
+    {
+      anchor: [0, 3],
+      target: [1, 5],
+      prompt: 'Complete the G5 power chord from G (string 6, fret 3).',
+      hint: '5th: over 1 string and up 2 frets.',
+      answer: 'D on string 5, fret 5 (Perfect 5th · +2 frets).',
+    },
+    {
+      anchor: [0, 8],
+      target: [1, 10],
+      prompt: 'Complete the C5 power chord from C (string 6, fret 8).',
+      hint: '5th: over 1 string and up 2 frets.',
+      answer: 'G on string 5, fret 10 (Perfect 5th · +2 frets).',
+    },
+    {
+      anchor: [2, 5],
+      target: [3, 5],
+      prompt: 'Click the inverted 5th (Perfect 4th) above G (string 4, fret 5) on the G string.',
+      hint: 'On strings 4 & 3, a 4th sits on the exact same fret.',
+      answer: 'C on string 3, fret 5 (Perfect 4th · same fret).',
+    },
+    {
+      anchor: [3, 7],
+      target: [4, 8],
+      prompt: 'Click the Perfect 4th above D (string 3, fret 7) on the B string.',
+      hint: 'Crossing onto the B string shifts the same-fret 4th up +1 fret.',
+      answer: 'G on string 2, fret 8 (Perfect 4th · B-string +1 shift).',
     },
   ],
 };
 
 export function defaultKey(lessonId) {
-  if (lessonId === '2.2' || lessonId === '5.1') return 0; // C major
-  if (lessonId === '2.3' || lessonId === '3.2' || lessonId === '4.1' || lessonId === '4.3') return 9; // A minor / A
+  if (lessonId === '2.3' || lessonId === '3.4' || lessonId === '5.1') return 0; // C major
+  if (lessonId === '2.4' || lessonId === '3.2' || lessonId === '4.1' || lessonId === '4.3') return 9; // A minor / A
   return 7; // G major default
 }
 
