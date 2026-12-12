@@ -29,6 +29,7 @@ import {
 
 export const COMPLETION_STORAGE_KEY = 'guitar-room-complete';
 export const HIDE_CIRCLES_STORAGE_KEY = 'guitar-room-hide-circles';
+export const OCTAVE_HELPER_STORAGE_KEY = 'guitar-room-octave-helper';
 
 const IDLE_PRACTICE_INTRO =
   'Press Start practicing to quiz yourself using material from the current story step.';
@@ -95,6 +96,14 @@ function loadCirclesHidden() {
 
 function saveCirclesHidden(hidden) {
   writeStorage(HIDE_CIRCLES_STORAGE_KEY, Boolean(hidden));
+}
+
+function loadOctaveHelperOn() {
+  return readStorage(OCTAVE_HELPER_STORAGE_KEY) === 'true';
+}
+
+function saveOctaveHelperOn(enabled) {
+  writeStorage(OCTAVE_HELPER_STORAGE_KEY, Boolean(enabled));
 }
 
 function fretFromKeyboardEvent(event) {
@@ -615,10 +624,12 @@ function Fretboard({
 function LessonPractice({
   quiz,
   circlesHidden,
+  octaveHelperOn,
   onTogglePractice,
   onPlayOpenAnchor,
   onReplay,
   onToggleCircles,
+  onToggleOctaveHelper,
 }) {
   const replayAvailable = quiz.active && Boolean(quiz.target);
   const replayTitle = replayAvailable
@@ -677,6 +688,16 @@ function LessonPractice({
             onClick=${onToggleCircles}
           >
             ${circlesHidden ? '👁 Show circles · H' : '👁 Hide circles · H'}
+          </button>
+          <button
+            type="button"
+            class="quiz-action"
+            id="octaveHelperToggle"
+            aria-pressed=${String(octaveHelperOn)}
+            title="Hover any fret to trace its octave chain across strings (+2 / +3 B-shift) (M)"
+            onClick=${onToggleOctaveHelper}
+          >
+            ${octaveHelperOn ? '🔗 Hide octave hover · M' : '🔗 Show octave hover · M'}
           </button>
         </div>
 
@@ -872,9 +893,7 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
   const [flashedNoteIds, setFlashedNoteIds] = useState(() => new Set());
   const [pressedCoord, setPressedCoord] = useState(null);
   const [hoveredCoord, setHoveredCoord] = useState(null);
-  const [octaveHelperOn, setOctaveHelperOn] = useState(() =>
-    ['1.4', '1.5'].includes(initialLesson.id)
-  );
+  const [octaveHelperOn, setOctaveHelperOn] = useState(() => loadOctaveHelperOn());
   const [circlesHidden, setCirclesHidden] = useState(() => loadCirclesHidden());
   const [completionMap, setCompletionMap] = useState(() => saveCompletionMap(loadCompletionMap()));
   const [openPhases, setOpenPhases] = useState(() => [initialLesson.phaseIndex]);
@@ -997,7 +1016,6 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
       setExIndex(0);
       setStepIndex(0);
       setHoveredCoord(null);
-      setOctaveHelperOn(['1.4', '1.5'].includes(nextLesson.id));
       setBpm(nextLesson.exercises[0].bpm);
       setKeyPc(defaultKey(nextLesson.id));
       if (nextLesson.exercises[0].defaultLabel !== undefined) {
@@ -1186,6 +1204,15 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
     });
   }, []);
 
+  const toggleOctaveHelper = useCallback(() => {
+    setOctaveHelperOn((prev) => {
+      const next = !prev;
+      saveOctaveHelperOn(next);
+      if (!next) setHoveredCoord(null);
+      return next;
+    });
+  }, []);
+
   const toggleAllPhases = useCallback(() => {
     setOpenPhases((prev) =>
       prev.length === phases.length ? [] : phases.map((_, index) => index)
@@ -1367,6 +1394,12 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
         return;
       }
 
+      if (event.key.toLowerCase() === 'm') {
+        event.preventDefault();
+        toggleOctaveHelper();
+        return;
+      }
+
       if (!quiz.active) return;
 
       if (event.code === 'Space') {
@@ -1381,7 +1414,7 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [active, handlePlayFret, playOpenAnchor, quiz, replayCurrentNote, revealOrAdvance, toggleCircles]);
+  }, [active, handlePlayFret, playOpenAnchor, quiz, replayCurrentNote, revealOrAdvance, toggleCircles, toggleOctaveHelper]);
 
   const lastStep = exIndex === lesson.exercises.length - 1;
   const lastLesson = lessonIndex === allLessons.length - 1;
@@ -1589,20 +1622,6 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
             </span>
           </span>
 
-          <span class="toolbar-group" id="octaveHelperControls">
-            <span class="toolbar-label">Octave hover</span>
-            <button
-              type="button"
-              class="tiny ${octaveHelperOn ? 'active' : ''}"
-              id="octaveHelperToggle"
-              aria-pressed=${String(octaveHelperOn)}
-              title="Hover any fret to trace its octave chain across strings (+2 / +3 B-shift)"
-              onClick=${() => setOctaveHelperOn((value) => !value)}
-            >
-              ${octaveHelperOn ? 'On' : 'Off'}
-            </button>
-          </span>
-
           <span class="muted sample-status ${sampleStatus.state}" id="sampleStatus">
             ${sampleStatus.text}
           </span>
@@ -1661,10 +1680,12 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
         <${LessonPractice}
           quiz=${quiz}
           circlesHidden=${circlesHidden}
+          octaveHelperOn=${octaveHelperOn}
           onTogglePractice=${togglePractice}
           onPlayOpenAnchor=${playOpenAnchor}
           onReplay=${replayCurrentNote}
           onToggleCircles=${toggleCircles}
+          onToggleOctaveHelper=${toggleOctaveHelper}
         />
       </section>
 

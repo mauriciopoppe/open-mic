@@ -687,6 +687,11 @@
     border-color: var(--coral);
   }
 
+  .quiz-action[aria-pressed="true"] {
+    border-color: var(--coral);
+    background: rgba(242, 138, 128, 0.14);
+  }
+
   .quiz-feedback {
     min-height: 18px;
     margin-top: 9px;
