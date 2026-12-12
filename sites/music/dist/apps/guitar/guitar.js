@@ -1668,6 +1668,25 @@ export function GuitarApp({ active, param: routeLessonId, onNavigate, onTitleCha
           onHoverFret=${setHoveredCoord}
         />
 
+        ${(() => {
+          if (circlesHidden) return null;
+          const types = new Set(fretboardModel.theoryNotes.map((n) => n.type));
+          if (types.size <= 1) return null;
+          return html`
+            <div class="color-legend" aria-label="Fretboard circle colors">
+              ${types.has('root')
+                ? html`<span class="legend-chip"><i class="swatch root"></i>Root (1)</span>`
+                : null}
+              ${types.has('chord')
+                ? html`<span class="legend-chip"><i class="swatch chord"></i>Chord tones (3 · 5 · 7)</span>`
+                : null}
+              ${types.has('scale')
+                ? html`<span class="legend-chip"><i class="swatch scale"></i>Scale tones (2 · 4 · 6)</span>`
+                : null}
+            </div>
+          `;
+        })()}
+
         <div class="legend" id="practiceGuide">
           <strong>${foundation ? 'Your only job' : activeStepMeta?.label ? 'Active shape' : 'This step'}:</strong>
           <span>
