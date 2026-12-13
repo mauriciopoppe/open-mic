@@ -355,11 +355,11 @@ export const phases = [
         [
           'An interval is the distance from the 1st scale degree to any other note (2nd, 3rd, 4th, 5th, 6th, 7th, 8th).',
           'Every interval has a fixed geometric shape from the root on string 6—learn the shapes once and they work in every key.',
-          'The frets sitting between major-scale degrees are the flat/sharp intervals (♭3, ♭5, ♭6, ♭7) that power minor, blues, and R&B.',
+          'The 5 frets sitting between the 7 major-scale degrees are the flat/sharp gaps (♭2, ♭3, ♭5, ♭6, ♭7) — completing all 12 notes of an octave.',
         ],
-        'From 1st degree on string 6:\n2nd: +2 frets           5th: over 1, +2 frets\n3rd: over 1, −1 fret    6th: over 2, −1 fret\n4th: over 1, same fret  7th: over 2, +1 fret\nFlat gaps: ♭3 (−2) · ♭5 (+1) · ♭6 (−2) · ♭7 (same fret)',
+        'From 1st degree on string 6:\n2nd: +2 frets           5th: over 1, +2 frets\n3rd: over 1, −1 fret    6th: over 2, −1 fret\n4th: over 1, same fret  7th: over 2, +1 fret\n5 flat gaps: ♭2 (+1) · ♭3 (−2) · ♭5 (+1) · ♭6 (−2) · ♭7 (same fret)',
         'Pluck the root first, then the interval note, and listen to how stable (4th, 5th, 8th) or colorful (3rd, 6th, 7th) each pair feels.',
-        'Find every interval 2nd–8th plus ♭3, ♭5, ♭6, and ♭7 directly from G (string 6, fret 3).',
+        'Find every interval 2nd–8th plus all 5 chromatic gaps (♭2, ♭3, ♭5, ♭6, ♭7) directly from G (string 6, fret 3).',
         [
           createExercise(
             'Major-scale intervals from the root (2nd–8th)',
@@ -384,17 +384,18 @@ export const phases = [
             }
           ),
           createExercise(
-            'Filling the gaps (♭3, ♭5, ♭6, ♭7)',
+            'Filling all 5 gaps (♭2, ♭3, ♭5, ♭6, ♭7)',
             68,
-            'Drop a major interval down 1 fret to hear the essential flat intervals used in minor chords, blues, and dominant 7ths.',
-            '♭3 · ♭5 · ♭6 · ♭7',
-            '6:3 + flat tones',
+            'Drop each major interval down 1 fret to hear all 5 chromatic gaps (♭2 adds Phrygian/metal tension; ♭3, ♭5, ♭6, ♭7 power minor, blues, and R&B).',
+            '♭2 · ♭3 · ♭5 · ♭6 · ♭7',
+            '6:3 + all 5 flat tones',
             [1, 2, 3, 4],
             [0, 1, 2],
             {
               displayMode: 'step',
               defaultLabel: 0,
               steps: [
+                { notes: [[0, 3, '1'], [0, 4, '2']], label: '♭2 (G–A♭) · +1 fret (Phrygian / metal tension)' },
                 { notes: [[0, 3, '3'], [1, 1, '1']], label: '♭3 (G–B♭) · over 1, −2 frets (Minor 3rd)' },
                 { notes: [[0, 3, '1'], [1, 4, '2']], label: '♭5 (G–D♭) · over 1, +1 fret (Tritone / blues)' },
                 { notes: [[0, 3, '3'], [2, 1, '1']], label: '♭6 (G–E♭) · over 2, −2 frets (Minor 6th)' },

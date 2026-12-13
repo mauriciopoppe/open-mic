@@ -581,14 +581,15 @@ export const LESSON_DIAGRAMS = {
       ],
     },
     {
-      title: 'Chromatic Flat Gaps (♭3, ♭5, ♭6, ♭7)',
-      subtitle: 'Drop any major interval 1 fret for minor/blues color',
+      title: 'All 5 Chromatic Gaps (♭2, ♭3, ♭5, ♭6, ♭7)',
+      subtitle: '7 major degrees + 5 flat gaps = all 12 notes (♭2 = Phrygian/metal tension)',
       arpeggiate: true,
       labelMode: 'degree',
       minFret: 1,
       maxFret: 5,
       notes: [
         [0, 3, '1', 'root'],
+        [0, 4, '♭2', 'accent'],
         [1, 1, '♭3', 'accent'],
         [1, 4, '♭5', 'accent'],
         [2, 1, '♭6', 'accent'],
