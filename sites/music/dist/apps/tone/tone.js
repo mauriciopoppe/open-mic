@@ -18,7 +18,7 @@ import {
   pickupById,
   toneKnobToHz,
 } from './data.js';
-import { SongRigsView } from './rigs.js';
+import { SongRigChain, findRigForPreset, sceneToLabEq } from './rigs.js';
 
 const SCORE_STORAGE_KEY = 'music_tone_drill_score';
 const MIN_HZ = 30;
@@ -893,9 +893,10 @@ function LogicMixerStrip({
 }
 
 function parseToneParam(param) {
-  const [rawView = 'lab', sub = ''] = String(param || 'lab').split('/');
-  const view = rawView === 'rigs' || rawView === 'drill' ? rawView : 'lab';
-  return { view, sub };
+  const parts = String(param || 'lab').split('/').filter(Boolean);
+  if (parts[0] === 'drill') return { view: 'drill', sub: '' };
+  if (parts[0] === 'lab' || parts[0] === 'rigs') return { view: 'lab', sub: parts[1] || '' };
+  return { view: 'lab', sub: parts[0] || '' };
 }
 
 export function ToneApp({ active, param, onNavigate, onTitleChange }) {
@@ -908,10 +909,8 @@ export function ToneApp({ active, param, onNavigate, onTitleChange }) {
     [initialRoute]
   );
 
-  const [view, setView] = useState(initialRoute.view); // 'lab' | 'rigs' | 'drill'
-  const [rigSongId, setRigSongId] = useState(
-    initialRoute.view === 'rigs' ? initialRoute.sub : ''
-  );
+  const [view, setView] = useState(initialRoute.view); // 'lab' | 'drill'
+  const [rigSceneIdx, setRigSceneIdx] = useState(0);
   const [playStyle, setPlayStyle] = useState('chord'); // 'chord' | 'groove' | 'lead'
   const [pickupId, setPickupId] = useState(initialPreset ? initialPreset.pickupId : 'pos4');
   const [toneKnob, setToneKnob] = useState(initialPreset ? initialPreset.toneKnob : 8);
@@ -1443,13 +1442,14 @@ export function ToneApp({ active, param, onNavigate, onTitleChange }) {
     [findNearestBand, resetBand]
   );
 
-  // Sync Tone sub-route from URL hash (e.g. #tone/lab/<song>, #tone/rigs/<song>, #tone/drill)
+  // Sync Tone sub-route from URL hash (e.g. #tone/lab/<song>, #tone/drill)
   useEffect(() => {
     const { view: nextView, sub } = parseToneParam(param);
     setView(nextView);
     if (nextView === 'lab') {
       const preset = sub ? SONG_PRESETS.find((item) => item.id === sub) || null : null;
       setSongPresetId(preset ? preset.id : '');
+      setRigSceneIdx(0);
       if (preset) {
         setLingoId('');
         setBypass(false);
@@ -1458,14 +1458,12 @@ export function ToneApp({ active, param, onNavigate, onTitleChange }) {
         setEq(preset.eq);
         setEqGainScale(100);
       }
-    } else if (nextView === 'rigs' && sub) {
-      setRigSongId(sub);
     }
   }, [param]);
 
   useEffect(() => {
     if (!onTitleChange) return;
-    const suffix = view === 'rigs' ? 'Song Rigs' : view === 'drill' ? 'Ear Drill' : 'Lab';
+    const suffix = view === 'drill' ? 'Ear Drill' : 'Tone & Rigs';
     onTitleChange(`Tone · ${suffix}`);
   }, [onTitleChange, view]);
 
@@ -1474,18 +1472,17 @@ export function ToneApp({ active, param, onNavigate, onTitleChange }) {
       setView(nextView);
       if (nextView === 'lab') {
         onNavigate?.(songPresetId ? `lab/${songPresetId}` : 'lab');
-      } else if (nextView === 'rigs') {
-        onNavigate?.(rigSongId ? `rigs/${rigSongId}` : 'rigs');
       } else {
         onNavigate?.('drill');
       }
     },
-    [onNavigate, rigSongId, songPresetId]
+    [onNavigate, songPresetId]
   );
 
   const handleSongPreset = useCallback(
     (nextId) => {
       setSongPresetId(nextId);
+      setRigSceneIdx(0);
       setLingoId('');
       onNavigate?.(nextId ? `lab/${nextId}` : 'lab');
       const preset = SONG_PRESETS.find((item) => item.id === nextId);
@@ -1509,6 +1506,33 @@ export function ToneApp({ active, param, onNavigate, onTitleChange }) {
       );
     },
     [levelDbfs, muted, onNavigate, triggerStrum]
+  );
+
+  const handleSelectRigScene = useCallback(
+    (nextIdx, scene) => {
+      setRigSceneIdx(nextIdx);
+      if (!scene) return;
+      const nextEq = sceneToLabEq(scene);
+      const nextTone = scene.toneDial ?? 7;
+      setBypass(false);
+      setPickupId(scene.pickupId);
+      setToneKnob(nextTone);
+      setEq(nextEq);
+      setEqGainScale(100);
+      triggerStrum(
+        {
+          pickupId: scene.pickupId,
+          toneKnob: nextTone,
+          eq: nextEq,
+          eqGainScale: 100,
+          levelDbfs: muted ? -96 : levelDbfs,
+          bypass: false,
+          drill: null,
+        },
+        playStyleRef.current
+      );
+    },
+    [levelDbfs, muted, triggerStrum]
   );
 
   const handleLingoSelect = useCallback(
@@ -1717,6 +1741,7 @@ export function ToneApp({ active, param, onNavigate, onTitleChange }) {
 
   const activePickup = pickupById(pickupId);
   const activeSongPreset = SONG_PRESETS.find((item) => item.id === songPresetId) || null;
+  const activeRig = findRigForPreset(songPresetId);
   const activeLingo = SOUND_LINGO.find((item) => item.id === lingoId) || null;
   const linearPct = Math.round(dbfsToGain(levelDbfs) * 100);
 
@@ -1730,7 +1755,7 @@ export function ToneApp({ active, param, onNavigate, onTitleChange }) {
       <div class="tone-top">
         <header class="page-header">
           <h1>Tone</h1>
-          <p>HSS Strat rig, Pro-Q 4 EQ map, and blind ear drills.</p>
+          <p>HSS Strat rig, Pro-Q 4 EQ map, iPad song pedalboards, and blind ear drills.</p>
         </header>
         <div class="mode-switch" role="tablist" aria-label="Tone views">
           <button
@@ -1739,15 +1764,7 @@ export function ToneApp({ active, param, onNavigate, onTitleChange }) {
             aria-selected=${String(view === 'lab')}
             onClick=${() => navigateView('lab')}
           >
-            Lab
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected=${String(view === 'rigs')}
-            onClick=${() => navigateView('rigs')}
-          >
-            Song Rigs
+            Tone &amp; Rigs
           </button>
           <button
             type="button"
@@ -1760,23 +1777,9 @@ export function ToneApp({ active, param, onNavigate, onTitleChange }) {
         </div>
       </div>
 
-      ${view === 'rigs'
+      ${view === 'lab'
         ? html`
-            <${SongRigsView}
-              StratVisual=${HssStratVisual}
-              selectedSongId=${rigSongId}
-              onSelectSong=${(nextId) => {
-                setRigSongId(nextId);
-                onNavigate?.(`rigs/${nextId}`);
-              }}
-              onOpenInLab=${(presetId) => {
-                setView('lab');
-                handleSongPreset(presetId);
-              }}
-            />
-          `
-        : view === 'lab'
-          ? html`
+            <div class="tone-lab-stack">
             <div class="tone-grid">
               <section class="card tone-panel">
                 <div class="transport-row">
@@ -2182,6 +2185,13 @@ export function ToneApp({ active, param, onNavigate, onTitleChange }) {
                   })()}
                 </div>
               </section>
+            </div>
+            <${SongRigChain}
+              rig=${activeRig}
+              sceneIdx=${rigSceneIdx}
+              onSelectScene=${handleSelectRigScene}
+              onPickRig=${handleSongPreset}
+            />
             </div>
           `
         : html`

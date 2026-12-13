@@ -1756,6 +1756,24 @@
     text-align: right;
   }
 
+  .tone-lab-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .rigs-quick-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .rigs-quick-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
   @media (max-width: 900px) {
     .rig-strip,
     .drill-rig-stage,

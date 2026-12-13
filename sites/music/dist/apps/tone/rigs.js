@@ -1,8 +1,5 @@
-import { html, useEffect, useMemo, useState } from 'htm/preact';
-import { readStorage, writeStorage } from '../../js/shared/storage.js';
-import { pickupById, toneKnobToHz } from './data.js';
-
-const RIG_STORAGE_KEY = 'music_tone_active_song_rig';
+import { html, useMemo } from 'htm/preact';
+import { DEFAULT_EQ } from './data.js';
 
 export const SONG_RIGS = [
   {
@@ -1671,125 +1668,90 @@ function MiniEqCurve({ curve }) {
   `;
 }
 
-/**
- * Read-only visual rotary dial showing the exact Tone Knob target for a song.
- */
-function StaticToneDial({ toneDial, toneText }) {
-  const norm = Math.max(0, Math.min(1, (toneDial - 1) / 9));
-  const angle = -135 + norm * 270;
-  const arcLen = 2 * Math.PI * 40 * (270 / 360);
-  const activeArc = Math.max(0.1, norm * arcLen);
-  const lpfHz = toneKnobToHz(toneDial);
-  const lpfLabel = lpfHz >= 1000 ? `${(lpfHz / 1000).toFixed(1)} kHz` : `${Math.round(lpfHz)} Hz`;
-  const zoneLabel = toneDial <= 3.5 ? 'Dark Velvet' : toneDial <= 6.5 ? 'Warm R&B' : 'Bright / Crisp';
-
-  return html`
-    <div class="rig-tone-dial">
-      <svg viewBox="0 0 110 110" class="knob-svg" role="img" aria-label=${`Guitar tone knob ${toneText} out of 10`}>
-        <circle
-          cx="55"
-          cy="55"
-          r="40"
-          fill="none"
-          stroke="rgba(255,255,255,0.1)"
-          stroke-width="6"
-          stroke-dasharray=${`${arcLen} 400`}
-          stroke-linecap="round"
-          transform="rotate(135 55 55)"
-        />
-        <circle
-          cx="55"
-          cy="55"
-          r="40"
-          fill="none"
-          stroke="#f2c66e"
-          stroke-width="6"
-          stroke-dasharray=${`${activeArc} 400`}
-          stroke-linecap="round"
-          transform="rotate(135 55 55)"
-        />
-        <circle cx="55" cy="55" r="30" fill="#171825" stroke="rgba(255,255,255,0.16)" stroke-width="1.4" />
-        <line
-          x1="55"
-          y1="55"
-          x2="55"
-          y2="30"
-          stroke="#f2c66e"
-          stroke-width="3"
-          stroke-linecap="round"
-          transform=${`rotate(${angle} 55 55)`}
-        />
-        <text x="55" y="61" text-anchor="middle" class="knob-num">${toneDial}</text>
-        <text x="20" y="99" text-anchor="middle" class="knob-end">1</text>
-        <text x="90" y="99" text-anchor="middle" class="knob-end">10</text>
-      </svg>
-      <div class="rig-tone-meta">
-        <span class="rig-tone-kicker">Tone Knob</span>
-        <strong class="rig-tone-val">${toneText} / 10</strong>
-        <span class="rig-tone-sub">${zoneLabel} · ~${lpfLabel}</span>
-      </div>
-    </div>
-  `;
+export function findRigForPreset(presetId) {
+  if (!presetId) return null;
+  return SONG_RIGS.find((s) => s.id === presetId || s.labPresetId === presetId) || null;
 }
 
-export function SongRigsView({ StratVisual, selectedSongId, onSelectSong, onOpenInLab }) {
-  const [songId, setSongId] = useState(() => {
-    if (selectedSongId && SONG_RIGS.some((s) => s.id === selectedSongId)) {
-      return selectedSongId;
-    }
-    const saved = readStorage(RIG_STORAGE_KEY, '');
-    return SONG_RIGS.some((s) => s.id === saved) ? saved : SONG_RIGS[0].id;
-  });
-  const [sceneIdx, setSceneIdx] = useState(0);
-
-  useEffect(() => {
-    if (selectedSongId && SONG_RIGS.some((s) => s.id === selectedSongId) && selectedSongId !== songId) {
-      setSongId(selectedSongId);
-      setSceneIdx(0);
-      writeStorage(RIG_STORAGE_KEY, selectedSongId);
-    }
-  }, [selectedSongId, songId]);
-
-  const song = SONG_RIGS.find((s) => s.id === songId) || SONG_RIGS[0];
-  const scene = song.scenes[Math.min(sceneIdx, song.scenes.length - 1)] || song.scenes[0];
-  const pickup = pickupById(scene.pickupId);
-
-  const handleSelectSong = (nextId) => {
-    setSongId(nextId);
-    setSceneIdx(0);
-    writeStorage(RIG_STORAGE_KEY, nextId);
-    onSelectSong?.(nextId);
+export function sceneToLabEq(scene) {
+  const curve = scene?.proqCurve;
+  if (!curve) return { ...DEFAULT_EQ };
+  const next = {
+    ...DEFAULT_EQ,
+    hpfHz: curve.hpfHz ?? DEFAULT_EQ.hpfHz,
+    lpfHz: curve.lpfHz ?? DEFAULT_EQ.lpfHz,
   };
+  for (const b of curve.bells || []) {
+    if (b.hz <= 500) {
+      next.mudHz = b.hz;
+      next.mudDb = b.db;
+      if (b.q) next.mudQ = b.q;
+    } else if (b.hz <= 1700) {
+      next.midHz = b.hz;
+      next.midDb = b.db;
+      if (b.q) next.midQ = b.q;
+    } else {
+      next.snapHz = b.hz;
+      next.snapDb = b.db;
+      if (b.q) next.snapQ = b.q;
+    }
+  }
+  return next;
+}
+
+export function SongRigChain({ rig, sceneIdx = 0, onSelectScene, onPickRig }) {
+  if (!rig) {
+    return html`
+      <section class="card rigs-detail-card rigs-quick-card">
+        <div class="rigs-chain-head">
+          <span class="strip-label">iPad Logic Pro Song Rigs (${SONG_RIGS.length})</span>
+          <span class="strip-note">Pick a recorded song to load its live Tone Lab EQ + Logic Pro pedalboard</span>
+        </div>
+        <div class="rigs-quick-pills">
+          ${SONG_RIGS.map(
+            (item) => html`
+              <button
+                key=${item.id}
+                type="button"
+                class="style-pill"
+                onClick=${() => onPickRig?.(item.labPresetId || item.id)}
+              >
+                ${item.title} · <span class="muted">${item.artist}</span>
+              </button>
+            `
+          )}
+        </div>
+      </section>
+    `;
+  }
+
+  const scene = rig.scenes[Math.min(sceneIdx, rig.scenes.length - 1)] || rig.scenes[0];
 
   return html`
     <div class="rigs-panel">
-      <!-- Compact Song Dropdown + Active Song Detail -->
       <section class="card rigs-detail-card">
         <div class="rigs-picker-row">
-          <label class="rigs-picker-label" for="rigsSongSelect">
-            <span class="strip-label">Recorded Song (${SONG_RIGS.length})</span>
-            <select
-              id="rigsSongSelect"
-              class="rigs-song-select"
-              value=${song.id}
-              onChange=${(e) => handleSelectSong(e.target.value)}
-            >
-              ${SONG_RIGS.map((item) => {
-                const firstScene = item.scenes[0];
-                const p = pickupById(firstScene.pickupId);
-                return html`
-                  <option key=${item.id} value=${item.id}>
-                    ${item.title} — ${item.artist} (${p.short} · Tone ${firstScene.toneText})
-                  </option>
-                `;
-              })}
-            </select>
-          </label>
-          <div class="rigs-detail-actions">
-            ${song.scenes.length > 1
-              ? html`
+          <div class="rigs-detail-title">
+            <div class="rigs-meta-badges">
+              <span class="badge vibe">${rig.badge}</span>
+              ${rig.bpm ? html`<span class="badge">${rig.bpm}</span>` : null}
+              <span class="badge">${rig.vibe}</span>
+              <span class="badge">Vol ${scene.volumeText}/10</span>
+            </div>
+            <p class="rigs-stereo-note">
+              ${rig.stereoNote}
+              ${scene.altPickup ? html` · <strong>${scene.altPickup}</strong>` : null}
+            </p>
+            ${scene.touch
+              ? html`<p class="rigs-stereo-note"><strong>Touch:</strong> ${scene.touch}</p>`
+              : null}
+          </div>
+
+          ${rig.scenes.length > 1
+            ? html`
+                <div class="rigs-detail-actions">
                   <div class="style-pills" role="tablist" aria-label="Song scenes">
-                    ${song.scenes.map(
+                    ${rig.scenes.map(
                       (sc, idx) => html`
                         <button
                           key=${sc.id}
@@ -1797,72 +1759,21 @@ export function SongRigsView({ StratVisual, selectedSongId, onSelectSong, onOpen
                           role="tab"
                           class="style-pill"
                           aria-pressed=${String(sceneIdx === idx)}
-                          onClick=${() => setSceneIdx(idx)}
+                          onClick=${() => onSelectScene?.(idx, sc)}
                         >
                           ${sc.label}
                         </button>
                       `
                     )}
                   </div>
-                `
-              : null}
-            ${song.labPresetId && onOpenInLab
-              ? html`
-                  <button
-                    type="button"
-                    class="btn-primary"
-                    onClick=${() => onOpenInLab(song.labPresetId)}
-                  >
-                    ▶ Audition in Lab
-                  </button>
-                `
-              : null}
-          </div>
+                </div>
+              `
+            : null}
         </div>
 
-        <div class="rigs-detail-top">
-          <div class="rigs-detail-title">
-            <div class="rigs-meta-badges">
-              <span class="badge vibe">${song.badge}</span>
-              ${song.bpm ? html`<span class="badge">${song.bpm}</span>` : null}
-              <span class="badge">${song.vibe}</span>
-            </div>
-            <p class="rigs-stereo-note">${song.stereoNote}</p>
-          </div>
-        </div>
-
-        <!-- Step 1: Hands-On Guitar Setup (Pickup & Tone Front & Center) -->
-        <div class="rigs-guitar-hero">
-          <div class="rigs-guitar-pickup">
-            <div class="strip-label">
-              <span>1. Ibanez SLM10 Pickup Selector</span>
-              <span class="rigs-big-pos">${pickup.short} · ${pickup.name}</span>
-            </div>
-            <div class="rigs-strat-readonly">
-              <${StratVisual} pickupId=${scene.pickupId} onSelect=${() => {}} />
-            </div>
-            ${scene.altPickup
-              ? html`<div class="rigs-alt-note">${scene.altPickup}</div>`
-              : null}
-          </div>
-
-          <div class="rigs-guitar-controls">
-            <div class="strip-label">
-              <span>2. Guitar Knobs &amp; Touch</span>
-              <span class="strip-note">Volume ${scene.volumeText} / 10</span>
-            </div>
-            <${StaticToneDial} toneDial=${scene.toneDial} toneText=${scene.toneText} />
-            <div class="rigs-touch-box">
-              <span class="rigs-touch-label">Right-Hand Touch</span>
-              <p>${scene.touch}</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- Step 2: Visual Plugin Chain Signal Flow -->
         <div class="rigs-chain-section">
           <div class="rigs-chain-head">
-            <span class="strip-label">3. Logic Pro iPad Plugin Chain (Signal Flow →)</span>
+            <span class="strip-label">Logic Pro iPad Plugin Chain (Signal Flow →)</span>
             <span class="strip-note">
               <span class="rigs-changed-pill">Adjust</span> = differs from standard R&amp;B baseline
             </span>
@@ -1921,7 +1832,6 @@ export function SongRigsView({ StratVisual, selectedSongId, onSelectSong, onOpen
         </div>
       </section>
 
-      <!-- Baseline reminder banner -->
       <div class="rigs-baseline-bar">
         <span class="rigs-baseline-dot" aria-hidden="true"></span>
         <span>
