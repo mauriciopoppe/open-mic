@@ -391,6 +391,18 @@ export const SONG_PRESETS = [
     pedals: 'Twin 5/5/5 · Cocked-Wah Peak (+7.5 dB @ 1.55 kHz) · Spring Reverb 1.6 s (25%)',
     note: 'Mark Speer Pos 2 Split (3.66 dB RMSE) · Tone 3.0 · cocked-wah nasal vocal peak + steep 2.3 kHz LPF',
   },
+  {
+    id: 'dec-21',
+    title: 'Dec. 21',
+    artist: 'Prince Royce',
+    vibe: 'Bright / Chime',
+    pickupId: 'pos4',
+    toneKnob: 9.5,
+    eq: { hpfHz: 135, mudDb: -2.5, midHz: 900, midDb: -5, snapHz: 4000, snapDb: 3.5, lpfHz: 9500 },
+    fx: { comp: 55, ensemble: 40, reverb: 28 },
+    pedals: 'Twin 5/5/5 · Comp 3–5 dB · Stereo Chorus 40% (0.50 Hz) · QRS 1.6 s',
+    note: 'Validated Pass 3 (2.29 dB RMSE · Personal Best) · Capo 6 · Pos 4 glassy 900 Hz scoop + 4 kHz hi-fi air',
+  },
 ];
 
 export const LANDMARKS = [
