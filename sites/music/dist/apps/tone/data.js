@@ -403,6 +403,18 @@ export const SONG_PRESETS = [
     pedals: 'Twin 5/5/5 · Comp 3–5 dB · Stereo Chorus 40% (0.50 Hz) · QRS 1.6 s',
     note: 'Validated Pass 3 (2.29 dB RMSE · Personal Best) · Capo 6 · Pos 4 glassy 900 Hz scoop + 4 kHz hi-fi air',
   },
+  {
+    id: 'only-in-my-dreams',
+    title: 'Only In My Dreams',
+    artist: 'The Marías',
+    vibe: 'Dark / Velvet',
+    pickupId: 'pos5',
+    toneKnob: 4.0,
+    eq: { hpfHz: 110, mudHz: 280, mudDb: -5, midHz: 1000, midDb: 1, snapHz: 2600, snapDb: 1, lpfHz: 2900 },
+    fx: { comp: 35, ensemble: 25, reverb: 38 },
+    pedals: 'Twin 5/5/5 · Light Comp 2–3 dB · Warm Chorus/Vibrato 22% · Lush Reverb 2.0 s',
+    note: 'Twin-calibrated Pos 5 Neck (3.36 dB RMSE) · Tone 4.0 · dreamy psych-soul warmth · 95% roll-off 2.5 kHz',
+  },
 ];
 
 export const LANDMARKS = [
