@@ -899,6 +899,11 @@ function parseToneParam(param) {
   return { view: 'lab', sub: parts[0] || '' };
 }
 
+function volumeKnobToDbfs(vol) {
+  if (vol <= 0) return -96;
+  return -36 + (Math.min(10, vol) / 10) * 26; // 10 -> -10 dBFS, 0.5 -> -34.7 dBFS
+}
+
 export function ToneApp({ active, param, onNavigate, onTitleChange }) {
   const initialRoute = useMemo(() => parseToneParam(param), []);
   const initialPreset = useMemo(
@@ -914,7 +919,8 @@ export function ToneApp({ active, param, onNavigate, onTitleChange }) {
   const [playStyle, setPlayStyle] = useState('chord'); // 'chord' | 'groove' | 'lead'
   const [pickupId, setPickupId] = useState(initialPreset ? initialPreset.pickupId : 'pos4');
   const [toneKnob, setToneKnob] = useState(initialPreset ? initialPreset.toneKnob : 8);
-  const [levelDbfs, setLevelDbfs] = useState(-12);
+  const [volumeKnob, setVolumeKnob] = useState(10);
+  const levelDbfs = volumeKnobToDbfs(volumeKnob);
   const [muted, setMuted] = useState(false);
   const [eq, setEq] = useState(initialPreset ? initialPreset.eq : DEFAULT_EQ);
   const [eqGainScale, setEqGainScale] = useState(100);
@@ -1905,19 +1911,19 @@ export function ToneApp({ active, param, onNavigate, onTitleChange }) {
                     <div class="knobs-pair">
                       <${RotaryKnob}
                         label="Volume"
-                        value=${levelDbfs}
-                        min=${-36}
-                        max=${-3}
-                        step=${1}
-                        defaultValue=${-12}
-                        displayCenter=${`${levelDbfs}`}
-                        subtitle=${`${linearPct}% ceiling`}
+                        value=${volumeKnob}
+                        min=${0}
+                        max=${10}
+                        step=${0.5}
+                        defaultValue=${10}
+                        displayCenter=${String(volumeKnob)}
+                        subtitle=${volumeKnob <= 0 ? 'Muted' : `${Math.round(levelDbfs)} dBFS`}
                         accentColor="#8fe0c1"
-                        minLabel="-36"
-                        maxLabel="-3"
+                        minLabel="0"
+                        maxLabel="10"
                         onChange=${(next) => {
                           setMuted(false);
-                          setLevelDbfs(next);
+                          setVolumeKnob(next);
                         }}
                       />
                       <${RotaryKnob}
