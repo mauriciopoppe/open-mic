@@ -1,8 +1,21 @@
 import { html, render, useCallback, useEffect, useState } from 'htm/preact';
 import { APPS, DEFAULT_APP, buildAppHash } from './apps.js';
+import { readStorageJson, writeStorageJson } from './shared/storage.js';
+
+const LAST_PARAMS_STORAGE_KEY = 'music_app_last_params';
 
 function defaultParamsMap() {
-  return Object.fromEntries(APPS.map((app) => [app.id, app.defaultParam ?? null]));
+  const saved = readStorageJson(LAST_PARAMS_STORAGE_KEY, null);
+  return Object.fromEntries(
+    APPS.map((app) => {
+      const candidate = saved && typeof saved === 'object' ? saved[app.id] : null;
+      const valid =
+        typeof candidate === 'string' &&
+        candidate.length > 0 &&
+        (!app.paramPattern || app.paramPattern.test(candidate));
+      return [app.id, valid ? candidate : (app.defaultParam ?? null)];
+    })
+  );
 }
 
 function parseHashRoute(hashValue, savedParams) {
@@ -156,6 +169,10 @@ export function App() {
   const updateAppTitle = useCallback((appId, title) => {
     setTitles((prev) => (prev[appId] === title ? prev : { ...prev, [appId]: title }));
   }, []);
+
+  useEffect(() => {
+    writeStorageJson(LAST_PARAMS_STORAGE_KEY, navState.params);
+  }, [navState.params]);
 
   useEffect(() => {
     const activeTitle = titles[navState.activeAppId];
